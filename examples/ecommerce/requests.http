@@ -1,0 +1,72 @@
+### Standard Checkout
+POST http://127.0.0.1:8000/api/v1/orders/checkout
+Content-Type: application/json
+
+{
+  "customer_id": "cust-101",
+  "customer_email": "alice@example.com",
+  "items": [
+    {
+      "sku": "SKU-KEYBOARD",
+      "quantity": 2,
+      "unit_price": 120.0
+    }
+  ],
+  "express_shipping": false,
+  "shipping_country": "PL"
+}
+
+### Express Checkout
+POST http://127.0.0.1:8000/api/v1/orders/checkout
+Content-Type: application/json
+
+{
+  "customer_id": "cust-102",
+  "customer_email": "bob@example.com",
+  "items": [
+    {
+      "sku": "SKU-MONITOR",
+      "quantity": 1,
+      "unit_price": 450.0
+    }
+  ],
+  "express_shipping": true,
+  "shipping_country": "DE"
+}
+
+### High-Risk Checkout (Manual Review Branch)
+POST http://127.0.0.1:8000/api/v1/orders/checkout
+Content-Type: application/json
+
+{
+  "customer_id": "cust-999",
+  "customer_email": "risk@domain.suspicious",
+  "items": [
+    {
+      "sku": "SKU-LAPTOP",
+      "quantity": 3,
+      "unit_price": 2200.0
+    }
+  ],
+  "express_shipping": true,
+  "shipping_country": "PL"
+}
+
+### Order Status Lookup (replace ORDER_ID)
+GET http://127.0.0.1:8000/api/v1/orders/ORD-REPLACEME?include_items=true
+
+### Refund Request (replace ORDER_ID)
+POST http://127.0.0.1:8000/api/v1/orders/refund
+Content-Type: application/json
+
+{
+  "order_id": "ORD-REPLACEME",
+  "reason": "Damaged during transit",
+  "requested_amount": 120.0
+}
+
+### Process Forest Mermaid Introspection
+GET http://127.0.0.1:8000/_nemus/forest/mermaid
+
+### Prometheus Metrics
+GET http://127.0.0.1:8000/metrics

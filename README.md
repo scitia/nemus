@@ -1,0 +1,107 @@
+<div align="center">
+  <img src="docs/assets/nemus-icon.svg" alt="Nemus" width="150" />
+  <h1>Nemus</h1>
+  <p>
+    <strong>A Python framework for structuring complex business logic as clear, composable workflow graphs.</strong>
+  </p>
+  <p>
+    <a href="docs/getting-started.md">Getting Started</a> ·
+    <a href="docs/architecture.md">Architecture</a> ·
+    <a href="docs/benchmarks.md">Benchmarks</a> ·
+    <a href="docs/reference/index.md">API Reference</a>
+  </p>
+</div>
+
+<br />
+
+> [!NOTE]
+> **Looking for something else?**
+> - For trivial single-step CRUD endpoints, plain FastAPI or Django handlers need less boilerplate — Nemus coexists with regular FastAPI routes in the same app.
+> - For long-running *durable* workflows that must survive process crashes across hours or days, use [Temporal](https://temporal.io/), [DBOS](https://www.dbos.dev/), or [Restate](https://restate.dev/). Nemus runs **in-process** with zero external broker or state database.
+> - For autonomous, cyclic LLM agent loops, use [LangGraph](https://www.langchain.com/langgraph) or [PydanticAI](https://ai.pydantic.dev/).
+
+## Highlights
+
+- **Minimal core (`nemus.flows`)** — depends strictly on `pydantic` and `anyio`; never imports FastAPI, OpenTelemetry, or Prometheus unless you opt in.
+- **Immutable executable graph IR** — compose workflows with `.then()`, `.parallel()`, `Way.when()`, `.emit()`, `.with_retry()`, `.with_timeout()`, and `.with_compensation()` while retaining full [runtime graph introspection](docs/architecture.md) (Mermaid & JSON).
+- **Production reliability built in** — per-flow and per-node timeouts, exponential backoff + jitter [`RetryPolicy`](docs/reliability-and-observability.md), automatic **LIFO Saga rollbacks**, structured concurrency cancellation, and safe background `emit` draining on shutdown.
+- **First-class observability** — single `ExecutionHooks` protocol powering built-in `ExecutionTrace`, [OpenTelemetry](docs/reliability-and-observability.md) (`nemus[otel]`), [Prometheus](docs/reliability-and-observability.md) (`nemus[prometheus]`), and `contextvars` structured logging.
+- **Zero-mock failure testing** — fail-fast startup validation plus non-mutating `flow.override("node", stub)` and [`FlowTestHarness`](docs/testing-and-dx.md) to test retries, branches, and Saga rollbacks without `unittest.mock.patch`.
+- **Native FastAPI integration** — expose flows at your exact business REST paths via [`Nemus(FastAPI)` or `NemusExtension`](docs/fastapi-integration.md) with full OpenAPI schemas, `Depends` → `context.resources` wiring, and optional protected `/_nemus/*` introspection.
+- **Strictly typed** — Python 3.12+ with PEP 561 `py.typed`, verified under `mypy --strict`.
+
+## Install
+
+Requires **Python 3.12+**.
+
+```bash
+# Core workflow graph engine (pydantic + anyio only)
+uv add nemus
+
+# With FastAPI integration
+uv add "nemus[fastapi]"
+
+# With FastAPI + OpenTelemetry + Prometheus
+uv add "nemus[fastapi,observability]"
+```
+
+*(Works identically with `pip install`.)*
+
+## Take a peek
+
+Compose reusable, typed waypoints — with declarative retries, timeouts, and Saga compensations — into an introspectable workflow graph:
+
+```python
+from nemus import Flow, FlowEngine, Way
+
+checkout_flow = (
+    Flow.builder(name="order_checkout", description="Validate, check risk, reserve stock, and route fulfillment.")
+    .start(validate_order, CheckoutStore)
+    .parallel(reserve_inventory, assess_fraud_risk, name="inventory_and_fraud")
+    .then(Way.when(is_high_risk, flag_manual_review, schedule_dispatch, name="is_high_risk"))
+    .emit(audit_order)
+    .build()
+)
+
+# Execute in-process, export a live Mermaid diagram, or mount on FastAPI
+status = await FlowEngine().run(checkout_flow, order, resources=resources)
+print(checkout_flow.to_mermaid())
+```
+
+See [Getting Started](docs/getting-started.md) for full runnable waypoints and policies, [FastAPI Integration](docs/fastapi-integration.md) for mounting flows onto REST routes, and [Testing & DX](docs/testing-and-dx.md) for zero-mock failure testing with `FlowTestHarness`.
+
+## Benchmarks
+
+Measured on an identical 3-process E-Commerce specification (parallel checks, conditional routing, retries, timeouts, LIFO Saga rollback, SQLite WAL, OpenTelemetry, Prometheus) against **Pure FastAPI**, **Django + Django Ninja**, and **LangGraph**:
+
+- **2.83× lower peak cognitive complexity** — peak `6` (max nesting `1`) vs `17` (nesting `4`) in hand-written FastAPI and `11` in Django.
+- **14 LOC Saga rollback test** — via `FlowTestHarness.override`, vs `32–38 LOC` across baselines.
+- **0.25 ms in-process engine overhead** — `+0.21 ms` over raw Python and `3.42×` faster than LangGraph (`0.87 ms` p50).
+- **93.1% of raw FastAPI throughput** — `1,061 RPS` (`p50 9.66 ms`) over real Uvicorn + on-disk SQLite WAL vs `1,140 RPS` raw FastAPI.
+- **68% smaller AI-agent context** — `865` tokens (Process Forest Mermaid) vs `2,718` in FastAPI and `3,382` in Django (`tiktoken` `o200k_base`).
+- **0 leaked tasks** across `1,000` fault-injected soak runs with 100% Saga inventory invariant preserved.
+
+Read the full methodology, SLOC trade-offs, and reproduction steps in [Benchmarks](docs/benchmarks.md).
+
+## Documentation
+
+- [Getting Started](docs/getting-started.md) — installation, waypoints, flows, and running the example app
+- [Architecture & Process Forests](docs/architecture.md) — subpackage isolation, `Way` IR, `FlowRegistry`, and contract taxonomy
+- [FastAPI Integration](docs/fastapi-integration.md) — `Nemus(FastAPI)`, `NemusExtension`, `RestRoute`, `Depends` injection, and `/_nemus/*` security
+- [Reliability & Observability](docs/reliability-and-observability.md) — timeouts, retries, Saga rollbacks, side-effect draining, OpenTelemetry, Prometheus, and structured logging
+- [Testing & Developer Experience](docs/testing-and-dx.md) — fail-fast validation, `flow.override()`, and `FlowTestHarness`
+- [Benchmarks](docs/benchmarks.md) — reproducible runtime, complexity, and agentic context benchmarks
+- [API Reference](docs/reference/index.md) — auto-generated reference from Google-style docstrings
+
+## Local Example & Development
+
+```bash
+uv sync --all-extras --dev --group docs
+uv run uvicorn examples.ecommerce.app:app --reload --port 8000  # Swagger: /docs, Mermaid: /_nemus/forest/mermaid
+uv run mkdocs serve                                             # Local docs site
+./scripts/check.sh                                              # mypy --strict, ruff, pytest + coverage
+```
+
+## License
+
+[MIT](LICENSE)

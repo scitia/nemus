@@ -1,0 +1,239 @@
+/* Custom Nemus Brand Palette derived directly from assets/nemus-icon.svg:
+ *   Violet: #5E29B8
+ *   Cobalt: #2B48D9
+ *   Cyan:   #199CEB
+ *   Mint:   #4FE3C8
+ */
+
+:root {
+  --nemus-violet: #5e29b8;
+  --nemus-cobalt: #2b48d9;
+  --nemus-cyan: #199ceb;
+  --nemus-mint: #4fe3c8;
+  --nemus-gradient: linear-gradient(
+    90deg,
+    #5e29b8 0%,
+    #2b48d9 30%,
+    #199ceb 66%,
+    #4fe3c8 100%
+  );
+}
+
+/* Light mode: crisp white canvas, deep midnight header so the gradient SVG pops */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #0f1226;
+  --md-primary-fg-color--light: #2b48d9;
+  --md-primary-fg-color--dark: #090b18;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: rgba(255, 255, 255, 0.78);
+
+  --md-accent-fg-color: #199ceb;
+  --md-accent-fg-color--transparent: rgba(25, 156, 235, 0.12);
+  --md-typeset-a-color: #2b48d9;
+  --md-code-bg-color: #f4f7fb;
+}
+
+/* Dark mode: deep midnight slate with bright cyan & mint accents */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #0b0f1a;
+  --md-default-bg-color--light: #111827;
+  --md-default-bg-color--lighter: #182235;
+  --md-default-bg-color--lightest: #1e293b;
+
+  --md-primary-fg-color: #080b14;
+  --md-primary-fg-color--light: #199ceb;
+  --md-primary-fg-color--dark: #05070e;
+  --md-primary-bg-color: #f8fafc;
+  --md-primary-bg-color--light: rgba(248, 250, 252, 0.75);
+
+  --md-accent-fg-color: #4fe3c8;
+  --md-accent-fg-color--transparent: rgba(79, 227, 200, 0.14);
+  --md-typeset-a-color: #38bdf8;
+  --md-code-bg-color: #111827;
+}
+
+/* Subtle brand-gradient accent bar under the header/tabs */
+.md-header {
+  box-shadow: none;
+}
+
+.md-tabs {
+  background-color: var(--md-primary-fg-color);
+  border-bottom: 2px solid transparent;
+  border-image: var(--nemus-gradient) 1;
+}
+
+.md-tabs__link--active,
+.md-tabs__link:hover {
+  color: var(--nemus-mint);
+}
+
+/* Crisp SVG logo sizing in navbar */
+.md-header__button.md-logo {
+  padding: 0.25rem;
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.75rem;
+  width: auto;
+}
+
+/* Active navigation link styling */
+[data-md-color-scheme="default"] .md-nav__link--active {
+  color: var(--nemus-cobalt);
+  font-weight: 600;
+}
+
+[data-md-color-scheme="slate"] .md-nav__link--active {
+  color: var(--nemus-mint);
+  font-weight: 600;
+}
+
+/* Hero banner on docs/index.md */
+.nemus-hero {
+  text-align: center;
+  padding: 2rem 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  border-radius: 0.75rem;
+  background: radial-gradient(
+    ellipse at top,
+    rgba(43, 72, 217, 0.08) 0%,
+    rgba(79, 227, 200, 0.04) 55%,
+    transparent 100%
+  );
+  border: 1px solid rgba(43, 72, 217, 0.15);
+}
+
+[data-md-color-scheme="slate"] .nemus-hero {
+  background: radial-gradient(
+    ellipse at top,
+    rgba(94, 41, 184, 0.18) 0%,
+    rgba(25, 156, 235, 0.08) 55%,
+    rgba(11, 15, 26, 0.4) 100%
+  );
+  border: 1px solid rgba(79, 227, 200, 0.18);
+}
+
+.nemus-hero__logo {
+  width: 150px;
+  height: auto;
+  margin: 0 auto 1rem;
+  display: block;
+  filter: drop-shadow(0 8px 24px rgba(25, 156, 235, 0.22));
+}
+
+.md-typeset h1.nemus-hero__title {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.55rem;
+  background: var(--nemus-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.nemus-hero__subtitle {
+  font-size: 1.12rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  opacity: 0.9;
+}
+
+/* Metric highlight cards grid on docs/index.md */
+.nemus-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+  margin: 1.25rem 0 1rem;
+}
+
+.nemus-metric-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem 1.15rem 1.05rem;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+  border: 1px solid rgba(43, 72, 217, 0.14);
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nemus-metric-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--nemus-gradient);
+  opacity: 0.85;
+}
+
+.nemus-metric-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(25, 156, 235, 0.42);
+  box-shadow: 0 8px 20px rgba(15, 18, 38, 0.07);
+}
+
+[data-md-color-scheme="slate"] .nemus-metric-card {
+  background: #111827;
+  border: 1px solid rgba(79, 227, 200, 0.14);
+}
+
+[data-md-color-scheme="slate"] .nemus-metric-card:hover {
+  border-color: rgba(79, 227, 200, 0.4);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.nemus-metric-card__value {
+  font-size: 1.95rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.35rem;
+  background: var(--nemus-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.nemus-metric-card__label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 0.35rem;
+  color: var(--md-default-fg-color);
+}
+
+.nemus-metric-card__detail {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Center Mermaid diagrams (works across Material's closed Shadow DOM host) */
+.md-typeset div.mermaid {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  margin: 1.5rem 0;
+}
+
+/* Subtle polish for tables & code blocks */
+.md-typeset table:not([class]) th {
+  background-color: rgba(43, 72, 217, 0.08);
+}
+
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+  background-color: rgba(25, 156, 235, 0.12);
+}
+
+.md-typeset pre > code {
+  border-radius: 0.45rem;
+}

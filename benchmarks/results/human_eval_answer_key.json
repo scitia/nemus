@@ -1,0 +1,29 @@
+{
+  "Q01": [
+    "order_checkout",
+    "order_refund",
+    "order_status"
+  ],
+  "Q02": [
+    "reserve_inventory",
+    "assess_fraud_risk"
+  ],
+  "Q03": "validate_order",
+  "Q04": [
+    "flag_manual_review",
+    "schedule_express_dispatch",
+    "schedule_standard_dispatch"
+  ],
+  "Q05": 3,
+  "Q06": [
+    "assess_fraud_risk"
+  ],
+  "Q07": 3,
+  "Q08": [
+    "reserve_inventory"
+  ],
+  "Q09": [
+    "assess_fraud_risk"
+  ],
+  "Q10": false
+}

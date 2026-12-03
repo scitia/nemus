@@ -1,0 +1,105 @@
+site_name: Nemus
+site_description: A Python framework for structuring complex business logic as clear, composable workflow graphs.
+site_url: https://nemus.dev
+repo_name: nemus
+
+theme:
+  name: material
+  language: en
+  logo: assets/nemus-icon.svg
+  favicon: assets/nemus-icon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [.]
+          options:
+            docstring_style: google
+            docstring_section_style: table
+            show_root_heading: true
+            show_root_full_path: false
+            show_source: true
+            show_signature_annotations: true
+            separate_signature: true
+            merge_init_into_class: true
+            members_order: source
+            filters:
+              - "!^_"
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Getting Started: getting-started.md
+      - Architecture & Process Forests: architecture.md
+      - FastAPI Integration: fastapi-integration.md
+      - Reliability & Observability: reliability-and-observability.md
+      - Testing & Developer Experience: testing-and-dx.md
+  - Benchmarks: benchmarks.md
+  - API Reference:
+      - Overview: reference/index.md
+      - Core Flows (nemus.flows): reference/flows.md
+      - FastAPI (nemus.fastapi): reference/fastapi.md
+      - Observability (nemus.observability): reference/observability.md
+      - Testing (nemus.testing): reference/testing.md
+  - Contributing:
+      - Coding Standards: contributing/coding-standards.md
+      - Commits & PRs: contributing/commits-and-prs.md
+      - Architecture Invariants: contributing/architecture-invariants.md
