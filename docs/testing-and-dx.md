@@ -26,7 +26,7 @@ If `"persist_order"` does not exist in the flow, `override()` fails immediately 
 
 ## `FlowTestHarness`
 
-`FlowTestHarness` combines `.override()`, `.with_resources()`, `.with_options()`, and `.with_hooks()` with deterministic assertions on both **success** and **failure** runs (capturing `ExecutionTrace` even when a flow raises):
+`FlowTestHarness` combines `.override()`, `.with_resources()`, `.with_timeout()`, `.with_options()`, and `.with_hooks()` with deterministic assertions on both **success** and **failure** runs (capturing `ExecutionTrace` even when a flow raises):
 
 ```python
 import pytest

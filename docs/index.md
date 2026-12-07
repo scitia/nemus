@@ -131,28 +131,11 @@ app.register_flow(
 
 ---
 
-## Live Process Forest Preview
+## The Process Forest Model
 
-Every registered `FlowRegistry` renders its shared waypoints and flow topologies straight from source code:
+Every registered `FlowRegistry` models your application as a **Process Forest** — a disconnected graph of independent domain workflows where shared steps (`persist_order`, `load_order`) and asynchronous `emit` hooks remain explicit and introspectable directly from code:
 
-```mermaid
-flowchart TD
-    C1["validate_order · POLICY"] --> C2(["fork: inventory & fraud"])
-    C2 --> C3["reserve_inventory · saga"]
-    C2 --> C4["assess_fraud_risk · retry(3), 2s"]
-    C3 --> C5(["join"])
-    C4 --> C5
-    C5 --> C6{"is_high_risk?"}
-    C6 -->|yes| C7["flag_manual_review · DECISION"]
-    C6 -->|no| C8["schedule_dispatch · TRANSFORM"]
-    C7 --> C9["persist_order · TRANSFORM"]
-    C8 --> C9
-    C9 -. emit .-> S2(["audit_emission · shared"])
-    C9 -. emit .-> S3(["notification_emission · shared"])
-
-    classDef emitNode stroke-dasharray: 5 4,stroke:#199ceb,fill:transparent
-    class S2,S3 emitNode
-```
+--8<-- "docs/assets/process-forest.svg"
 
 ---
 

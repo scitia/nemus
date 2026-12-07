@@ -217,12 +217,21 @@
   color: var(--md-default-fg-color--light);
 }
 
-/* Center Mermaid diagrams (works across Material's closed Shadow DOM host) */
+/* Center & frame Mermaid diagrams (works across Material's closed Shadow DOM host) */
 .md-typeset div.mermaid {
   display: flex;
   justify-content: center;
   text-align: center;
   margin: 1.5rem 0;
+  padding: 1.25rem 1rem;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+  border: 1px solid rgba(43, 72, 217, 0.14);
+}
+
+[data-md-color-scheme="slate"] .md-typeset div.mermaid {
+  background: #111827;
+  border: 1px solid rgba(79, 227, 200, 0.14);
 }
 
 /* Subtle polish for tables & code blocks */
@@ -330,4 +339,232 @@
     grid-column: 1 / -1;
     order: 3;
   }
+}
+
+/* Raw, minimalist architectural Process Forest SVG (light + dark mode aware) */
+.md-typeset figure.nemus-blueprint {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5rem 0;
+}
+
+.nemus-forest-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--md-code-font-family, "JetBrains Mono", monospace);
+}
+
+.nemus-forest-svg .nf-canvas {
+  fill: #f8fafc;
+  stroke: #cbd5e1;
+  stroke-width: 1;
+}
+
+.nemus-forest-svg .nf-grid-dot {
+  fill: rgba(100, 116, 139, 0.22);
+}
+
+.nemus-forest-svg .nf-divider {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+
+.nemus-forest-svg .nf-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: #334155;
+}
+
+.nemus-forest-svg .nf-legend-text {
+  font-size: 11px;
+  fill: #64748b;
+}
+
+.nemus-forest-svg .nf-component {
+  fill: rgba(255, 255, 255, 0.72);
+  stroke: #cbd5e1;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.nemus-forest-svg .nf-comp-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: #64748b;
+}
+
+.nemus-forest-svg .nf-entry {
+  fill: #0f172a;
+  stroke: #0f172a;
+  stroke-width: 1;
+}
+
+.nemus-forest-svg .nf-entry-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: #f8fafc;
+}
+
+.nemus-forest-svg .nf-node {
+  fill: #ffffff;
+  stroke: #94a3b8;
+  stroke-width: 1.15;
+}
+
+.nemus-forest-svg .nf-decision {
+  fill: #f1f5f9;
+  stroke: #64748b;
+  stroke-width: 1.15;
+}
+
+.nemus-forest-svg .nf-node-shared {
+  fill: rgba(25, 156, 235, 0.09);
+  stroke: #199ceb;
+  stroke-width: 1.45;
+}
+
+.nemus-forest-svg .nf-node-emit {
+  fill: transparent;
+  stroke: #199ceb;
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+
+.nemus-forest-svg .nf-node-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  fill: #0f172a;
+}
+
+.nemus-forest-svg .nf-node-text-accent {
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: #0369a1;
+}
+
+.nemus-forest-svg .nf-meta-text {
+  font-size: 10.5px;
+  fill: #64748b;
+}
+
+.nemus-forest-svg .nf-meta-accent {
+  font-size: 10.5px;
+  fill: #0284c7;
+}
+
+.nemus-forest-svg .nf-edge {
+  stroke: #64748b;
+  stroke-width: 1.2;
+}
+
+.nemus-forest-svg .nf-edge-head {
+  stroke: #64748b;
+}
+
+.nemus-forest-svg .nf-skip-edge {
+  stroke: #94a3b8;
+  stroke-width: 1.1;
+  stroke-dasharray: 3 3;
+}
+
+.nemus-forest-svg .nf-emit-edge {
+  stroke: #199ceb;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.nemus-forest-svg .nf-emit-head {
+  stroke: #199ceb;
+}
+
+.nemus-forest-svg .nf-fork-dot {
+  fill: #334155;
+}
+
+/* Dark mode overrides */
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-canvas {
+  fill: #0d1322;
+  stroke: #1e293b;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-grid-dot {
+  fill: rgba(148, 163, 184, 0.14);
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-divider {
+  stroke: #1e293b;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-title {
+  fill: #cbd5e1;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-legend-text,
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-comp-label,
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-meta-text {
+  fill: #94a3b8;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-component {
+  fill: rgba(15, 23, 42, 0.55);
+  stroke: #334155;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-entry {
+  fill: #e2e8f0;
+  stroke: #e2e8f0;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-entry-text {
+  fill: #0b0f1a;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-node {
+  fill: #111827;
+  stroke: #475569;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-decision {
+  fill: #172033;
+  stroke: #64748b;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-node-shared {
+  fill: rgba(79, 227, 200, 0.1);
+  stroke: #4fe3c8;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-node-emit {
+  stroke: #4fe3c8;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-node-text {
+  fill: #e2e8f0;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-node-text-accent,
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-meta-accent {
+  fill: #4fe3c8;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-edge,
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-edge-head {
+  stroke: #64748b;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-skip-edge {
+  stroke: #475569;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-emit-edge,
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-emit-head {
+  stroke: #4fe3c8;
+}
+
+[data-md-color-scheme="slate"] .nemus-forest-svg .nf-fork-dot {
+  fill: #cbd5e1;
 }

@@ -119,3 +119,5 @@ Then open:
 - **Process Forest Mermaid diagram**: `http://127.0.0.1:8000/_nemus/forest/mermaid`
 - **Process Forest JSON IR**: `http://127.0.0.1:8000/_nemus/forest`
 - **Prometheus metrics**: `http://127.0.0.1:8000/metrics`
+
+For a second real-world example using **3-way `parallel`**, optional **`when`** refinement, **Qdrant** vector indexing with 2-level LIFO Saga rollback, OpenTelemetry `gen_ai.*` spans, and a standalone CLI (without FastAPI), see `examples/knowledge_hub/`.

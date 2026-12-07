@@ -16,7 +16,7 @@ protected = Way.from_waypoint(score_fraud).with_timeout(2.0)
 engine = FlowEngine(ExecutionOptions(timeout_seconds=5.0))
 ```
 
-Inside `Way.parallel(left, right)`, both branches execute under structured concurrency (`asyncio.TaskGroup` on asyncio, `anyio.create_task_group` otherwise). If either branch fails or times out, the sibling branch is cancelled immediately.
+Inside `Way.parallel(a, b, ...)`, all branches execute concurrently under structured concurrency (`asyncio.TaskGroup` on asyncio, `anyio.create_task_group` otherwise). If any branch fails or times out, all sibling branches are cancelled immediately.
 
 ---
 
@@ -75,11 +75,12 @@ class ReserveInventoryWaypoint(Waypoint[CheckoutRequest, dict[str, int], Checkou
         await inventory.release(reserved)
 ```
 
-When any downstream step fails:
+When any downstream step fails or times out:
 
-1. `FlowEngine` pops all completed compensations in **strict LIFO (reverse) order**.
-2. Even if one compensation raises an error, **all remaining compensations still execute** to maximize cleanup.
-3. Compensation failures are aggregated into `CompensationError(cause=root_error, compensation_errors={...})` so neither the root cause nor rollback errors are lost.
+1. `FlowEngine` executes compensations inside `anyio.CancelScope(shield=True)` so an outer cancellation (for example a timeout or client disconnect) cannot abort in-progress rollbacks mid-cleanup.
+2. All completed compensations are popped and awaited in **strict LIFO (reverse) order**.
+3. Even if one compensation raises an error, **all remaining compensations still execute** to maximize cleanup.
+4. Compensation failures are aggregated into `CompensationError(cause=root_error, compensation_errors={...})` so neither the root cause nor rollback errors are lost.
 
 ---
 
