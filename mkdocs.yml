@@ -1,7 +1,8 @@
 site_name: Nemus
 site_description: A Python framework for structuring complex business logic as clear, composable workflow graphs.
-site_url: https://nemus.dev
-repo_name: nemus
+site_url: https://scitia.github.io/nemus/
+repo_url: https://github.com/scitia/nemus
+repo_name: scitia/nemus
 
 theme:
   name: material

@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Quality & Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --python ${{ matrix.python-version }} --all-extras --dev --group docs --group examples-ai
+
+      - name: Ruff lint
+        run: uv run --python ${{ matrix.python-version }} ruff check nemus tests examples docs_src
+
+      - name: Ruff format check
+        run: uv run --python ${{ matrix.python-version }} ruff format --check nemus tests examples docs_src
+
+      - name: Mypy strict
+        run: uv run --python ${{ matrix.python-version }} mypy nemus tests examples docs_src
+
+      - name: Pytest with branch coverage
+        run: |
+          uv run --python ${{ matrix.python-version }} coverage run -m pytest
+          uv run --python ${{ matrix.python-version }} coverage report --fail-under=90
+
+      - name: Build docs (strict)
+        if: matrix.python-version == '3.12'
+        run: uv run --python 3.12 mkdocs build --strict
+
+  core-isolation:
+    name: Core Solo & Trio Backend Isolation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Test pure core package without optional extras (and on Trio)
+        run: |
+          uv venv --python 3.12 .venv-core
+          uv pip install --python .venv-core/bin/python . pytest pytest-asyncio trio
+          .venv-core/bin/python -c "
+          import sys, nemus
+          for forbidden in ('fastapi', 'starlette', 'opentelemetry', 'prometheus_client'):
+              assert forbidden not in sys.modules, f'Unexpected import: {forbidden}'
+          print('Pure core import isolation verified!')
+          "
+          .venv-core/bin/pytest tests/flows/test_way.py tests/flows/test_reliability.py tests/flows/test_engine_builder_validation.py tests/flows/test_visualizer.py tests/testing/test_harness.py
+          .venv-core/bin/python -c "
+          import anyio
+          from nemus import EmptyStore, ExecutionContext, Flow, FlowEngine, waypoint
+
+          @waypoint(name='a')
+          async def a(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+              await anyio.sleep(0.001)
+              return x + 1
+
+          @waypoint(name='b')
+          async def b(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+              await anyio.sleep(0.001)
+              return x * 2
+
+          flow = Flow.builder(name='trio_check').start(a, EmptyStore).parallel(a, b).build()
+          engine = FlowEngine()
+          res = anyio.run(engine.run, flow, 4, backend='trio')
+          assert res == (6, 10), f'Unexpected trio result: {res}'
+          print('Trio backend execution verified:', res)
+          "
+
+  package-smoke:
+    name: Build & Install Wheel Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Build sdist and wheel
+        run: uv build --clear
+
+      - name: Install built wheel in isolated venv outside repo
+        run: |
+          uv venv --python 3.12 /tmp/nemus-smoke
+          uv pip install --python /tmp/nemus-smoke/bin/python dist/*.whl
+          cd /tmp
+          /tmp/nemus-smoke/bin/python -c "
+          from pathlib import Path
+          import nemus
+          from nemus import EmptyStore, ExecutionContext, Flow, FlowEngine, waypoint
+
+          assert (Path(nemus.__file__).parent / 'py.typed').exists()
+
+          @waypoint(name='hi')
+          def hi(name: str, ctx: ExecutionContext[EmptyStore]) -> str:
+              return f'Hello, {name}!'
+
+          flow = Flow.builder(name='smoke').start(hi, EmptyStore).build()
+          assert FlowEngine().run_sync(flow, 'Nemus') == 'Hello, Nemus!'
+          print('Wheel smoke test passed:', nemus.__version__)
+          "
