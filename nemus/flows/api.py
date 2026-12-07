@@ -209,6 +209,19 @@ class Waypoint[I, O, S](ABC):
         """
         return infer_callable_types(type(self).handle)
 
+    async def _invoke_handle(self, validated: I, context: ExecutionContext[S]) -> O:
+        result = await invoke_callable(self.handle, validated, context)
+        return result  # type: ignore[no-any-return]
+
+    async def execute_compensation(
+        self,
+        input_data: I,
+        output_data: O,
+        context: ExecutionContext[S],
+    ) -> None:
+        """Invoke this waypoint's Saga compensation without blocking the event loop."""
+        await invoke_callable(self.compensate, input_data, output_data, context)
+
     async def execute(self, input_data: I, context: ExecutionContext[S]) -> O:
         """Validate input and execute ``handle``, wrapping unexpected errors.
 
@@ -238,8 +251,7 @@ class Waypoint[I, O, S](ABC):
             else input_data
         )
         try:
-            result = await invoke_callable(self.handle, validated, context)
-            return result  # type: ignore[no-any-return]
+            return await self._invoke_handle(validated, context)
         except (FlowValidationError, FlowExecutionError):
             raise
         except Exception as exc:
@@ -314,6 +326,23 @@ class FunctionWaypoint[TIn, TOut, TStore](Waypoint[TIn, TOut, TStore]):
     def has_compensation(self) -> bool:
         """Return ``True`` if a compensation callback was supplied."""
         return self._compensate_fn is not None
+
+    async def _invoke_handle(
+        self, validated: TIn, context: ExecutionContext[TStore]
+    ) -> TOut:
+        result = await invoke_callable(self._fn, validated, context)
+        return result  # type: ignore[no-any-return]
+
+    async def execute_compensation(
+        self,
+        input_data: TIn,
+        output_data: TOut,
+        context: ExecutionContext[TStore],
+    ) -> None:
+        """Invoke the wrapped compensation callback directly on the active loop."""
+        if self._compensate_fn is None:
+            return
+        await invoke_callable(self._compensate_fn, input_data, output_data, context)
 
     def handle(
         self, input_data: TIn, context: ExecutionContext[TStore]

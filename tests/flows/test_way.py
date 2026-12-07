@@ -13,6 +13,7 @@ from nemus import (
     EmptyStore,
     ExecutionContext,
     ExecutionOptions,
+    Flow,
     FlowEngine,
     FlowExecutionError,
     Way,
@@ -281,3 +282,40 @@ async def test_optional_when_without_negative_passes_through_unchanged() -> None
     opt_way = Way.when(lambda x: x > 10, double, name="maybe_double")
     assert await engine.run(opt_way, 5) == 5
     assert await engine.run(opt_way, 20) == 40
+
+
+@pytest.mark.asyncio
+async def test_async_function_waypoint_and_compensation_run_on_event_loop_thread() -> (
+    None
+):
+    """Regression: @waypoint async def must NOT bounce through anyio.to_thread."""
+    import threading
+
+    loop_thread_id = threading.get_ident()
+    observed_threads: list[int] = []
+
+    async def async_comp(
+        _inp: int, _out: int, _ctx: ExecutionContext[EmptyStore]
+    ) -> None:
+        observed_threads.append(threading.get_ident())
+
+    @waypoint(name="async_wp", compensate=async_comp)
+    async def async_wp(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        observed_threads.append(threading.get_ident())
+        return x + 1
+
+    @waypoint(name="fail_after")
+    async def fail_after(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        raise RuntimeError("trigger compensation")
+
+    flow = (
+        Flow.builder(name="thread_check")
+        .start(async_wp, EmptyStore)
+        .then(fail_after)
+        .build()
+    )
+    engine = FlowEngine()
+    with pytest.raises(FlowExecutionError, match="trigger compensation"):
+        await engine.run(flow, 1)
+
+    assert observed_threads == [loop_thread_id, loop_thread_id]

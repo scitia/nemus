@@ -155,7 +155,7 @@ async def _execute_node(
             captured_out = output
 
             async def _compensate_wp() -> None:
-                await invoke_callable(wp.compensate, captured_in, captured_out, context)
+                await wp.execute_compensation(captured_in, captured_out, context)
 
             context.register_compensation(node.node_id, node.name, _compensate_wp)
         hooks.on_node_end(
