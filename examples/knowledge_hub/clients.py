@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import math
@@ -264,24 +265,30 @@ class QdrantVectorStore:
         collection_name: str = "knowledge_hub_chunks",
     ) -> None:
         if url:
-            self._client = AsyncQdrantClient(url=url)
+            self._client = AsyncQdrantClient(url=url, check_compatibility=False)
         elif path:
             self._client = AsyncQdrantClient(path=path)
         else:
             self._client = AsyncQdrantClient(location=":memory:")
         self.collection_name = collection_name
         self._vector_size: int | None = None
+        self._collection_lock = asyncio.Lock()
 
     async def _ensure_collection(self, vector_size: int) -> None:
         if self._vector_size is not None:
             return
-        exists = await self._client.collection_exists(self.collection_name)
-        if not exists:
-            await self._client.create_collection(
-                collection_name=self.collection_name,
-                vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
-            )
-        self._vector_size = vector_size
+        async with self._collection_lock:
+            if self._vector_size is not None:
+                return
+            exists = await self._client.collection_exists(self.collection_name)
+            if not exists:
+                await self._client.create_collection(
+                    collection_name=self.collection_name,
+                    vectors_config=VectorParams(
+                        size=vector_size, distance=Distance.COSINE
+                    ),
+                )
+            self._vector_size = vector_size
 
     async def upsert_chunks(
         self,

@@ -76,10 +76,10 @@ Measured on an identical 3-process E-Commerce specification (parallel checks, co
 
 - **2.83× lower peak cognitive complexity** — peak `6` (max nesting `1`) vs `17` (nesting `4`) in hand-written FastAPI and `11` in Django.
 - **14 LOC Saga rollback test** — via `FlowTestHarness.override`, vs `32–38 LOC` across baselines.
-- **0.25 ms in-process engine overhead** — `+0.21 ms` over raw Python and `3.42×` faster than LangGraph (`0.87 ms` p50).
-- **93.1% of raw FastAPI throughput** — `1,061 RPS` (`p50 9.66 ms`) over real Uvicorn + on-disk SQLite WAL vs `1,140 RPS` raw FastAPI.
-- **68% smaller AI-agent context** — `865` tokens (Process Forest Mermaid) vs `2,718` in FastAPI and `3,382` in Django (`tiktoken` `o200k_base`).
-- **0 leaked tasks** across `1,000` fault-injected soak runs with 100% Saga inventory invariant preserved.
+- **0.25 ms in-process engine overhead** — `+0.21 ms` over raw Python and `3.47×` faster than LangGraph (`0.87 ms` p50).
+- **On par with raw FastAPI under real I/O** — `1,126 RPS` (`p50 10.94 ms`) over real Uvicorn + on-disk SQLite WAL vs `1,058 RPS` raw FastAPI.
+- **68% smaller AI-agent context** — `865` tokens (Process Forest Mermaid) vs `2,724` in FastAPI (`tiktoken` `o200k_base`); `85%` accuracy on local `qwen2.5:7b` via Forest JSON (`100%` Reliability/Saga).
+- **0 leaked tasks & 0 orphaned Qdrant vectors** across `1,000` fault soak runs and `200` concurrent Docker Qdrant chaos runs (25% post-upsert faults).
 
 Read the full methodology, SLOC trade-offs, and reproduction steps in [Benchmarks](docs/benchmarks.md).
 

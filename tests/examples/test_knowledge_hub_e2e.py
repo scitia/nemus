@@ -333,14 +333,19 @@ async def test_live_ollama_and_qdrant_integration() -> None:
     """Optional live E2E test against local Ollama (qwen2.5:7b) and Docker Qdrant."""
     base_url = os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
     model = os.getenv("LLM_MODEL", "qwen2.5:7b")
+    embed_model = os.getenv("EMBEDDING_MODEL", "").strip() or None
     qdrant_url = os.getenv("QDRANT_URL", "").strip() or None
+    collection = (
+        "knowledge_hub_live_embed" if embed_model else "knowledge_hub_live_test"
+    )
 
     llm = OpenAICompatibleLLMClient(
-        base_url=base_url, fast_model=model, strong_model=model
+        base_url=base_url,
+        fast_model=model,
+        strong_model=model,
+        embedding_model=embed_model,
     )
-    vector_store = QdrantVectorStore(
-        url=qdrant_url, collection_name="knowledge_hub_live_test"
-    )
+    vector_store = QdrantVectorStore(url=qdrant_url, collection_name=collection)
     services = KnowledgeHubServices(llm=llm, vector_store=vector_store)
     otel_hooks, provider = create_otel_hooks()
     engine = FlowEngine(ExecutionOptions.wait_for_all(), hooks=(otel_hooks,))

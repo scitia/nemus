@@ -28,22 +28,22 @@ Measured on an identical 3-process E-Commerce domain (parallel checks, condition
   <div class="nemus-metric-card">
     <div class="nemus-metric-card__value">0.25 ms</div>
     <div class="nemus-metric-card__label">In-Process Engine Overhead</div>
-    <div class="nemus-metric-card__detail"><code>+0.21 ms</code> over raw Python; <code>3.42×</code> faster than LangGraph (<code>0.87 ms</code> p50).</div>
+    <div class="nemus-metric-card__detail"><code>+0.21 ms</code> over raw Python; <code>3.47×</code> faster than LangGraph (<code>0.87 ms</code> p50).</div>
   </div>
   <div class="nemus-metric-card">
-    <div class="nemus-metric-card__value">93.1%</div>
-    <div class="nemus-metric-card__label">Of Raw FastAPI Throughput</div>
-    <div class="nemus-metric-card__detail"><code>1,061 RPS</code> (<code>p50 9.66 ms</code>) over real Uvicorn + SQLite WAL vs <code>1,140 RPS</code> raw FastAPI.</div>
+    <div class="nemus-metric-card__value">~100%</div>
+    <div class="nemus-metric-card__label">FastAPI HTTP Parity</div>
+    <div class="nemus-metric-card__detail"><code>1,126 RPS</code> (<code>p50 10.94 ms</code>) over real Uvicorn + SQLite WAL, on par with raw FastAPI (<code>1,058 RPS</code>).</div>
   </div>
   <div class="nemus-metric-card">
     <div class="nemus-metric-card__value">-68%</div>
     <div class="nemus-metric-card__label">AI-Agent Context Size</div>
-    <div class="nemus-metric-card__detail"><code>865</code> tokens (Process Forest Mermaid) vs <code>2,718</code> in FastAPI and <code>3,382</code> in Django.</div>
+    <div class="nemus-metric-card__detail"><code>865</code> tokens (Forest Mermaid) vs <code>2,724</code> in FastAPI; <code>85%</code> live accuracy on <code>qwen2.5:7b</code>.</div>
   </div>
   <div class="nemus-metric-card">
     <div class="nemus-metric-card__value">0</div>
-    <div class="nemus-metric-card__label">Leaked Tasks Under Faults</div>
-    <div class="nemus-metric-card__detail"><code>1,000</code> fault-injected runs (30% failure rate) with 100% Saga inventory invariant preserved.</div>
+    <div class="nemus-metric-card__label">Leaked Tasks &amp; Orphan Vectors</div>
+    <div class="nemus-metric-card__detail"><code>1,000</code> fault soak runs + <code>200</code> concurrent Docker Qdrant chaos runs (25% faults) with exact Saga cleanup.</div>
   </div>
 </div>
 

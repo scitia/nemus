@@ -1,0 +1,84 @@
+{
+  "timestamp_utc": "2026-12-07T21:01:06.602022+00:00",
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "qdrant_url": "http://localhost:6333",
+    "simulated_llm_delay_ms": 10.0,
+    "uvicorn_workers": 1,
+    "separate_load_generator_process": true
+  },
+  "load_test": {
+    "warmup_requests": 20,
+    "rounds": 3,
+    "requests_per_round": 150,
+    "concurrency": 16,
+    "median_rps": 407.0,
+    "rps_range": [
+      397.7,
+      408.7
+    ],
+    "median_p50_ms": 36.462,
+    "median_p95_ms": 51.941,
+    "median_p99_ms": 54.685,
+    "qdrant_points_after_load": 940,
+    "per_round": [
+      {
+        "requests": 150,
+        "concurrency": 16,
+        "wall_seconds": 0.3772,
+        "rps": 397.7,
+        "p50_ms": 36.435,
+        "p95_ms": 53.106,
+        "p99_ms": 53.952,
+        "status_counts": {
+          "201": 150
+        },
+        "indexed_chunks_committed": 300
+      },
+      {
+        "requests": 150,
+        "concurrency": 16,
+        "wall_seconds": 0.367,
+        "rps": 408.7,
+        "p50_ms": 37.269,
+        "p95_ms": 50.21,
+        "p99_ms": 57.264,
+        "status_counts": {
+          "201": 150
+        },
+        "indexed_chunks_committed": 300
+      },
+      {
+        "requests": 150,
+        "concurrency": 16,
+        "wall_seconds": 0.3685,
+        "rps": 407.0,
+        "p50_ms": 36.462,
+        "p95_ms": 51.941,
+        "p99_ms": 54.685,
+        "status_counts": {
+          "201": 150
+        },
+        "indexed_chunks_committed": 300
+      }
+    ]
+  },
+  "saga_chaos_test": {
+    "total_requests": 200,
+    "concurrency": 16,
+    "injected_fault_rate_pct": 25.0,
+    "committed_201": 150,
+    "failed_500_rolled_back": 50,
+    "expected_qdrant_points": 300,
+    "actual_qdrant_points": 300,
+    "orphaned_qdrant_vectors": 0,
+    "saga_vector_invariant_preserved": true,
+    "rolled_back_crud_get_status": 404,
+    "committed_crud_get_status": 200,
+    "rps": 290.5,
+    "p50_ms": 39.874,
+    "p95_ms": 181.077
+  }
+}
