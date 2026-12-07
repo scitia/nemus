@@ -49,10 +49,14 @@ class NemusSettings(BaseModel):
         timeout_seconds: Optional global timeout applied to every flow request.
         run_compensations: Whether to run LIFO Saga rollbacks on failure.
         expose_introspection: Whether to mount diagnostic process-forest routes
-            under ``introspection_prefix`` (default ``True``).
+            under ``introspection_prefix`` (default ``False`` — opt in explicitly
+            for local development or protect with ``introspection_dependencies``).
         introspection_prefix: URL prefix for diagnostic routes (default ``"/_nemus"``).
         introspection_dependencies: FastAPI ``Depends(...)`` guards protecting
             diagnostic introspection endpoints in production.
+        expose_error_details: Whether HTTP ``500`` / ``504`` JSON responses
+            include internal exception messages, node names, and compensation
+            error strings (default ``False`` to prevent leaking internals).
         expose_metrics: Whether to expose Prometheus metrics at ``metrics_path``
             when a metrics renderer hook is configured.
         metrics_path: URL path for Prometheus scraping (default ``"/metrics"``).
@@ -64,9 +68,10 @@ class NemusSettings(BaseModel):
     capture_trace: bool = True
     timeout_seconds: float | None = Field(default=None, gt=0)
     run_compensations: bool = True
-    expose_introspection: bool = True
+    expose_introspection: bool = False
     introspection_prefix: str = "/_nemus"
     introspection_dependencies: tuple[Any, ...] = ()
+    expose_error_details: bool = False
     expose_metrics: bool = False
     metrics_path: str = "/metrics"
 

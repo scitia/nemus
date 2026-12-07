@@ -143,7 +143,7 @@ async def _execute_node(
         started = time.perf_counter()
         try:
             output = await wp.execute(input_data, context)
-        except Exception as exc:
+        except BaseException as exc:
             duration_ms = (time.perf_counter() - started) * 1000.0
             hooks.on_node_error(
                 node.node_id, node.name, "waypoint", exc, duration_ms, context
@@ -191,12 +191,18 @@ async def _execute_node(
                 node.node_id, node.name, "branch", wrapped, duration_ms, context
             )
             raise wrapped from exc
+        except BaseException as exc:
+            duration_ms = (time.perf_counter() - started) * 1000.0
+            hooks.on_node_error(
+                node.node_id, node.name, "branch", exc, duration_ms, context
+            )
+            raise
 
         branch_label = "positive" if decision else "negative"
         try:
             chosen = node.positive if decision else node.negative
             result = await _execute_node(chosen, input_data, context)
-        except Exception as exc:
+        except BaseException as exc:
             duration_ms = (time.perf_counter() - started) * 1000.0
             hooks.on_node_error(
                 node.node_id, node.name, "branch", exc, duration_ms, context

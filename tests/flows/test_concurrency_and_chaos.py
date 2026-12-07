@@ -152,3 +152,74 @@ async def test_saga_fault_injection_preserves_inventory_invariant() -> None:
     # Core Saga invariant: stock + committed_orders == initial_stock (zero leaks)
     assert state["committed_orders"] > 0
     assert state["stock"] + state["committed_orders"] == initial_stock
+
+
+@pytest.mark.asyncio
+async def test_client_cancellation_runs_shielded_async_saga_and_closes_otel_spans() -> (
+    None
+):
+    """External ``CancelledError`` mid-parallel MUST run async Saga & close spans."""
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+        InMemorySpanExporter,
+    )
+
+    from nemus.observability.tracing import OpenTelemetryHooks
+
+    events: list[str] = []
+    entered_parallel = asyncio.Event()
+
+    async def compensate_reserve(
+        _inp: str, _out: str, _ctx: ExecutionContext[EmptyStore]
+    ) -> None:
+        events.append("comp_start")
+        # Async await inside compensation must NOT be aborted by CancelledError
+        await asyncio.sleep(0.02)
+        events.append("comp_done")
+
+    @waypoint(name="reserve_first", compensate=compensate_reserve)
+    async def reserve_first(x: str, ctx: ExecutionContext[EmptyStore]) -> str:
+        events.append("reserved")
+        return x
+
+    @waypoint(name="slow_branch_a")
+    async def slow_branch_a(x: str, ctx: ExecutionContext[EmptyStore]) -> str:
+        entered_parallel.set()
+        await asyncio.sleep(5.0)
+        return x
+
+    @waypoint(name="slow_branch_b")
+    async def slow_branch_b(x: str, ctx: ExecutionContext[EmptyStore]) -> str:
+        await asyncio.sleep(5.0)
+        return x
+
+    flow = (
+        Flow.builder(name="cancel_saga_flow")
+        .start(reserve_first, EmptyStore)
+        .parallel(slow_branch_a, slow_branch_b, name="slow_pair")
+        .build()
+    )
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    otel_hooks = OpenTelemetryHooks(tracer=provider.get_tracer("cancel-test"))
+    engine = FlowEngine(hooks=(otel_hooks,))
+
+    task = asyncio.create_task(engine.run(flow, "payload"))
+    await entered_parallel.wait()
+    task.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    # Shielded async compensation completed fully despite task cancellation
+    assert events == ["reserved", "comp_start", "comp_done"]
+    # Zero leaked open node or flow spans in OpenTelemetryHooks
+    assert otel_hooks._node_spans == {}
+    assert otel_hooks._flow_spans == {}
+    finished_names = {s.name for s in exporter.get_finished_spans()}
+    assert "nemus.flow.cancel_saga_flow" in finished_names
+    assert "nemus.node.slow_branch_a" in finished_names
+    assert "nemus.compensation.reserve_first" in finished_names

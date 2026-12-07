@@ -203,12 +203,8 @@ def test_nemus_subclass_rest_routes_openapi_depends_and_introspection_auth() -> 
 
 def test_nemus_extension_composition_and_error_status_codes() -> None:
     app = FastAPI(title="Composed FastAPI App")
-    ext = NemusExtension(
-        settings=NemusSettings(
-            expose_introspection=False,
-            timeout_seconds=0.05,
-        )
-    )
+    # Default settings: expose_introspection=False and expose_error_details=False
+    ext = NemusExtension(settings=NemusSettings(timeout_seconds=0.05))
 
     @waypoint(name="slow_op")
     async def slow_op(_x: Any, ctx: ExecutionContext[EmptyStore]) -> dict[str, str]:
@@ -217,11 +213,13 @@ def test_nemus_extension_composition_and_error_status_codes() -> None:
 
     @waypoint(name="boom_op")
     async def boom_op(_x: Any, ctx: ExecutionContext[EmptyStore]) -> dict[str, str]:
-        raise RuntimeError("unhandled failure")
+        raise RuntimeError("secret_db_password=hunter2")
 
     @waypoint(
         name="bad_saga_step",
-        compensate=lambda _i, _o, _c: (_ for _ in ()).throw(RuntimeError("comp boom")),
+        compensate=lambda _i, _o, _c: (_ for _ in ()).throw(
+            RuntimeError("internal_saga_secret")
+        ),
     )
     async def bad_saga_step(_x: Any, ctx: ExecutionContext[EmptyStore]) -> str:
         return "ok"
@@ -246,23 +244,69 @@ def test_nemus_extension_composition_and_error_status_codes() -> None:
     ext.init_app(app)
 
     with TestClient(app, raise_server_exceptions=False) as client:
-        # Introspection disabled -> 404
+        # Introspection is disabled by default -> 404
         assert client.get("/_nemus/flows").status_code == 404
 
-        # FlowTimeoutError -> 504
+        # FlowTimeoutError -> 504 with safe generic message (no internal node leak)
         t_res = client.post("/slow", json={})
         assert t_res.status_code == 504
-        assert t_res.json()["error"] == "flow_timeout"
+        assert t_res.json() == {
+            "error": "flow_timeout",
+            "message": "Flow execution timed out",
+        }
 
-        # FlowExecutionError -> 500
+        # FlowExecutionError -> 500 without leaking raw exception message
         e_res = client.post("/boom", json={})
         assert e_res.status_code == 500
-        assert e_res.json()["error"] == "flow_execution_error"
+        assert e_res.json() == {
+            "error": "flow_execution_error",
+            "message": "Internal flow execution error",
+        }
+        assert "hunter2" not in e_res.text
 
-        # CompensationError -> 500 with compensation_errors details
+        # CompensationError -> 500 without leaking internal compensation errors
         c_res = client.post("/comp-boom", json={})
         assert c_res.status_code == 500
-        assert c_res.json()["error"] == "compensation_error"
-        assert "bad_saga_step" in c_res.json()["compensation_errors"]
+        assert c_res.json() == {
+            "error": "compensation_error",
+            "message": "Internal flow execution error",
+        }
+        assert "internal_saga_secret" not in c_res.text
+
+    # Opt-in debug mode: expose_error_details=True includes full diagnostic payload
+    debug_app = Nemus(
+        nemus_settings=NemusSettings(
+            timeout_seconds=0.05,
+            expose_error_details=True,
+        )
+    )
+    debug_app.register_flow(
+        Flow.builder(name="debug_timeout").start(slow_op, EmptyStore).build(),
+        rest_route=RestRoute(method="POST", path="/slow"),
+    )
+    debug_app.register_flow(
+        Flow.builder(name="debug_boom").start(boom_op, EmptyStore).build(),
+        rest_route=RestRoute(method="POST", path="/boom"),
+    )
+    debug_app.register_flow(
+        Flow.builder(name="debug_comp")
+        .start(bad_saga_step, EmptyStore)
+        .then(boom_op)
+        .build(),
+        rest_route=RestRoute(method="POST", path="/comp-boom"),
+    )
+    with TestClient(debug_app, raise_server_exceptions=False) as debug_client:
+        dt = debug_client.post("/slow", json={})
+        assert dt.status_code == 504
+        assert dt.json()["node"] == "debug_timeout"
+
+        de = debug_client.post("/boom", json={})
+        assert de.status_code == 500
+        assert "hunter2" in de.json()["message"]
+        assert de.json()["node"] == "boom_op"
+
+        dc = debug_client.post("/comp-boom", json={})
+        assert dc.status_code == 500
+        assert "bad_saga_step" in dc.json()["compensation_errors"]
 
     assert issubclass(FlowTimeoutError, Exception)

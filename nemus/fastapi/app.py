@@ -29,7 +29,7 @@ from nemus.flows.execution import (
 from nemus.flows.hooks import ExecutionHooks
 
 
-def _register_exception_handlers(app: FastAPI) -> None:
+def _register_exception_handlers(app: FastAPI, settings: NemusSettings) -> None:
     """Install structured JSON exception handlers for Nemus domain errors."""
 
     @app.exception_handler(FlowValidationError)
@@ -59,44 +59,56 @@ def _register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(FlowTimeoutError)
     async def _handle_timeout(request: Request, exc: FlowTimeoutError) -> JSONResponse:
-        return JSONResponse(
-            status_code=504,
-            content={
+        if settings.expose_error_details:
+            content: dict[str, Any] = {
                 "error": "flow_timeout",
                 "message": str(exc),
                 "timeout_seconds": exc.timeout_seconds,
                 "node": exc.node_name,
-            },
-        )
+            }
+        else:
+            content = {
+                "error": "flow_timeout",
+                "message": "Flow execution timed out",
+            }
+        return JSONResponse(status_code=504, content=content)
 
     @app.exception_handler(CompensationError)
     async def _handle_compensation(
         request: Request, exc: CompensationError
     ) -> JSONResponse:
-        return JSONResponse(
-            status_code=500,
-            content={
+        if settings.expose_error_details:
+            content: dict[str, Any] = {
                 "error": "compensation_error",
                 "message": str(exc),
                 "node": exc.node_name,
                 "compensation_errors": {
                     k: str(v) for k, v in exc.compensation_errors.items()
                 },
-            },
-        )
+            }
+        else:
+            content = {
+                "error": "compensation_error",
+                "message": "Internal flow execution error",
+            }
+        return JSONResponse(status_code=500, content=content)
 
     @app.exception_handler(FlowExecutionError)
     async def _handle_execution(
         request: Request, exc: FlowExecutionError
     ) -> JSONResponse:
-        return JSONResponse(
-            status_code=500,
-            content={
+        if settings.expose_error_details:
+            content: dict[str, Any] = {
                 "error": "flow_execution_error",
                 "message": str(exc),
                 "node": exc.node_name,
-            },
-        )
+            }
+        else:
+            content = {
+                "error": "flow_execution_error",
+                "message": "Internal flow execution error",
+            }
+        return JSONResponse(status_code=500, content=content)
 
 
 def _wrap_lifespan_for_shutdown(app: FastAPI, engine: FlowEngine) -> None:
@@ -224,7 +236,7 @@ class NemusExtension:
             return
         self._app = app
 
-        _register_exception_handlers(app)
+        _register_exception_handlers(app, self.settings)
         _wrap_lifespan_for_shutdown(app, self.engine)
 
         if self._pending_routes:

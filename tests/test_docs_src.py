@@ -13,7 +13,9 @@ def test_quickstart_app_end_to_end() -> None:
         assert resp.status_code == 200
         assert resp.json() == {"message": "Hello, Ada Lovelace!"}
 
-        mermaid = client.get("/_nemus/flows/greeting_flow/mermaid")
-        assert mermaid.status_code == 200
-        assert "normalize_name" in mermaid.text
-        assert "build_greeting" in mermaid.text
+        # Diagnostic introspection is disabled by default (secure by default)
+        assert client.get("/_nemus/flows/greeting_flow/mermaid").status_code == 404
+
+    mermaid = app.flow_registry.get("greeting_flow").to_mermaid()
+    assert "normalize_name" in mermaid
+    assert "build_greeting" in mermaid

@@ -100,7 +100,7 @@ db = context.get_resource("db")
 
 ## Securing Diagnostic Introspection (`/_nemus/*`)
 
-Diagnostic routes (`/_nemus/flows`, `/_nemus/forest`, `/_nemus/forest/mermaid`, `/_nemus/flows/{name}/schema|graph|mermaid`) are configurable, toggleable, and protectable via FastAPI `Depends(...)`:
+Diagnostic routes (`/_nemus/flows`, `/_nemus/forest`, `/_nemus/forest/mermaid`, `/_nemus/flows/{name}/schema|graph|mermaid`) are **disabled by default** (`expose_introspection=False`) so internal process maps are never exposed accidentally in production. Opt in for development or protect them with FastAPI `Depends(...)`:
 
 ```python
 from fastapi import Depends, Header, HTTPException
@@ -119,11 +119,11 @@ settings = NemusSettings(
 )
 ```
 
-Set `expose_introspection=False` to disable diagnostic endpoints completely.
-
 ---
 
 ## Structured HTTP Error Mapping
+
+By default (`expose_error_details=False`), `500` and `504` responses return generic safe messages so internal database errors, URLs, or node names never leak to external clients. Set `NemusSettings(expose_error_details=True)` in local development to include exception messages, node names, and `compensation_errors` in the JSON payload.
 
 | Nemus Exception | HTTP Status | JSON `error` Field |
 |---|---|---|

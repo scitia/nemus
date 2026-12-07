@@ -237,7 +237,8 @@ class FlowEngine:
         """Run Saga compensations (when enabled) and emit ``on_flow_error``."""
         final_error = error
         if ctx.options.run_compensations:
-            comp_failures = await ctx.run_compensations()
+            with anyio.CancelScope(shield=True):
+                comp_failures = await ctx.run_compensations()
             if comp_failures:
                 final_error = CompensationError(
                     f"Flow '{flow_name}' failed and {len(comp_failures)} "
