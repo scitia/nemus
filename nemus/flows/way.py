@@ -216,34 +216,39 @@ async def _execute_node(
     if isinstance(node, ParallelNode):
         hooks.on_node_start(node.node_id, node.name, "parallel", None, context)
         started = time.perf_counter()
+        branches = node.branches
 
         try:
             if _is_asyncio_loop_running():
-                async with asyncio.TaskGroup() as atg:
-                    left_task = atg.create_task(
-                        _execute_node(node.left, input_data, context)
+                if len(branches) == 2:
+                    async with asyncio.TaskGroup() as atg:
+                        left_task = atg.create_task(
+                            _execute_node(branches[0], input_data, context)
+                        )
+                        right_task = atg.create_task(
+                            _execute_node(branches[1], input_data, context)
+                        )
+                    tuple_result: tuple[Any, ...] = (
+                        left_task.result(),
+                        right_task.result(),
                     )
-                    right_task = atg.create_task(
-                        _execute_node(node.right, input_data, context)
-                    )
-                pair_result = (left_task.result(), right_task.result())
+                else:
+                    async with asyncio.TaskGroup() as atg:
+                        tasks = [
+                            atg.create_task(_execute_node(branch, input_data, context))
+                            for branch in branches
+                        ]
+                    tuple_result = tuple(task.result() for task in tasks)
             else:
-                results: dict[str, Any] = {}
+                results: list[Any] = [None] * len(branches)
 
-                async def _run_left() -> None:
-                    results["left"] = await _execute_node(
-                        node.left, input_data, context
-                    )
-
-                async def _run_right() -> None:
-                    results["right"] = await _execute_node(
-                        node.right, input_data, context
-                    )
+                async def _run_branch(index: int, branch: IRNode) -> None:
+                    results[index] = await _execute_node(branch, input_data, context)
 
                 async with anyio.create_task_group() as tg:
-                    tg.start_soon(_run_left)
-                    tg.start_soon(_run_right)
-                pair_result = (results["left"], results["right"])
+                    for idx, branch in enumerate(branches):
+                        tg.start_soon(_run_branch, idx, branch)
+                tuple_result = tuple(results)
         except BaseException as exc:
             duration_ms = (time.perf_counter() - started) * 1000.0
             unwrapped = _unwrap_exception_group(exc)
@@ -258,7 +263,7 @@ async def _execute_node(
         hooks.on_node_end(
             node.node_id, node.name, "parallel", duration_ms, _EMPTY_EXTRA, context
         )
-        return pair_result
+        return tuple_result
 
     if isinstance(node, EmitNode):
         value = await _execute_node(node.inner, input_data, context)
@@ -500,6 +505,7 @@ class Way[I, O, S]:
             )
         )
 
+    @overload
     @staticmethod
     def when[TIn, TOut, TStore](
         condition: ConditionFn[TIn, TStore],
@@ -507,21 +513,48 @@ class Way[I, O, S]:
         negative: Way[TIn, TOut, TStore] | WaypointLike[TIn, TOut, TStore],
         *,
         name: str | None = None,
-    ) -> Way[TIn, TOut, TStore]:
+    ) -> Way[TIn, TOut, TStore]: ...
+
+    @overload
+    @staticmethod
+    def when[TIn, TStore](
+        condition: ConditionFn[TIn, TStore],
+        positive: Way[TIn, TIn, TStore] | WaypointLike[TIn, TIn, TStore],
+        negative: None = None,
+        *,
+        name: str | None = None,
+    ) -> Way[TIn, TIn, TStore]: ...
+
+    @staticmethod
+    def when[TIn, TOut, TStore](
+        condition: ConditionFn[TIn, TStore],
+        positive: Way[TIn, TOut, TStore] | WaypointLike[TIn, TOut, TStore],
+        negative: Way[TIn, TOut, TStore]
+        | WaypointLike[TIn, TOut, TStore]
+        | None = None,
+        *,
+        name: str | None = None,
+    ) -> Way[TIn, Any, TStore]:
         """Conditionally route execution to ``positive`` or ``negative``.
+
+        When ``negative`` is omitted (``None``), a ``False`` predicate passes
+        the input through unchanged (equivalent to ``Way.identity()``).
 
         Args:
             condition: Sync or async predicate taking ``(input,)`` or
                 ``(input, context)`` and returning a boolean.
             positive: Path executed when ``condition`` evaluates to ``True``.
-            negative: Path executed when ``condition`` evaluates to ``False``.
+            negative: Optional path executed when ``condition`` evaluates to
+                ``False``. Defaults to pass-through identity.
             name: Optional descriptive name for the decision diamond in diagrams.
 
         Returns:
-            A new branching ``Way[TIn, TOut, TStore]``.
+            A new branching ``Way``.
         """
         pos_way = Way._coerce(positive)
-        neg_way = Way._coerce(negative)
+        neg_way: Way[Any, Any, Any] = (
+            Way.identity() if negative is None else Way._coerce(negative)
+        )
         resolved_name: str = name or str(getattr(condition, "__name__", "when"))
         return Way(
             BranchNode(
@@ -535,52 +568,101 @@ class Way[I, O, S]:
 
     @overload
     @staticmethod
-    def parallel[TIn, TLeft, TRight, TStore](
-        left: Callable[[TIn, ExecutionContext[TStore]], Coroutine[Any, Any, TLeft]],
-        right: Callable[[TIn, ExecutionContext[TStore]], Coroutine[Any, Any, TRight]],
+    def parallel[TIn, T1, T2, TStore](
+        first: Callable[[TIn, ExecutionContext[TStore]], Coroutine[Any, Any, T1]],
+        second: Callable[[TIn, ExecutionContext[TStore]], Coroutine[Any, Any, T2]],
+        /,
         *,
         name: str | None = None,
-    ) -> Way[TIn, tuple[TLeft, TRight], TStore]: ...
+    ) -> Way[TIn, tuple[T1, T2], TStore]: ...
 
     @overload
     @staticmethod
-    def parallel[TIn, TLeft, TRight, TStore](
-        left: Way[TIn, TLeft, TStore] | WaypointLike[TIn, TLeft, TStore],
-        right: Way[TIn, TRight, TStore] | WaypointLike[TIn, TRight, TStore],
+    def parallel[TIn, T1, T2, TStore](
+        first: Way[TIn, T1, TStore] | WaypointLike[TIn, T1, TStore],
+        second: Way[TIn, T2, TStore] | WaypointLike[TIn, T2, TStore],
+        /,
         *,
         name: str | None = None,
-    ) -> Way[TIn, tuple[TLeft, TRight], TStore]: ...
+    ) -> Way[TIn, tuple[T1, T2], TStore]: ...
+
+    @overload
+    @staticmethod
+    def parallel[TIn, T1, T2, T3, TStore](
+        first: Callable[[TIn, ExecutionContext[TStore]], Coroutine[Any, Any, T1]],
+        second: Callable[[TIn, ExecutionContext[TStore]], Coroutine[Any, Any, T2]],
+        third: Callable[[TIn, ExecutionContext[TStore]], Coroutine[Any, Any, T3]],
+        /,
+        *,
+        name: str | None = None,
+    ) -> Way[TIn, tuple[T1, T2, T3], TStore]: ...
+
+    @overload
+    @staticmethod
+    def parallel[TIn, T1, T2, T3, TStore](
+        first: Way[TIn, T1, TStore] | WaypointLike[TIn, T1, TStore],
+        second: Way[TIn, T2, TStore] | WaypointLike[TIn, T2, TStore],
+        third: Way[TIn, T3, TStore] | WaypointLike[TIn, T3, TStore],
+        /,
+        *,
+        name: str | None = None,
+    ) -> Way[TIn, tuple[T1, T2, T3], TStore]: ...
+
+    @overload
+    @staticmethod
+    def parallel[TIn, T1, T2, T3, T4, TStore](
+        first: Way[TIn, T1, TStore] | WaypointLike[TIn, T1, TStore],
+        second: Way[TIn, T2, TStore] | WaypointLike[TIn, T2, TStore],
+        third: Way[TIn, T3, TStore] | WaypointLike[TIn, T3, TStore],
+        fourth: Way[TIn, T4, TStore] | WaypointLike[TIn, T4, TStore],
+        /,
+        *,
+        name: str | None = None,
+    ) -> Way[TIn, tuple[T1, T2, T3, T4], TStore]: ...
+
+    @overload
+    @staticmethod
+    def parallel[TIn, TStore](
+        first: Way[TIn, Any, TStore] | WaypointLike[TIn, Any, TStore],
+        second: Way[TIn, Any, TStore] | WaypointLike[TIn, Any, TStore],
+        third: Way[TIn, Any, TStore] | WaypointLike[TIn, Any, TStore],
+        fourth: Way[TIn, Any, TStore] | WaypointLike[TIn, Any, TStore],
+        fifth: Way[TIn, Any, TStore] | WaypointLike[TIn, Any, TStore],
+        /,
+        *others: Way[TIn, Any, TStore] | WaypointLike[TIn, Any, TStore],
+        name: str | None = None,
+    ) -> Way[TIn, tuple[Any, ...], TStore]: ...
 
     @staticmethod
-    def parallel[TIn, TLeft, TRight, TStore](
-        left: Way[TIn, TLeft, TStore] | WaypointLike[TIn, TLeft, TStore],
-        right: Way[TIn, TRight, TStore] | WaypointLike[TIn, TRight, TStore],
-        *,
+    def parallel(
+        first: Way[Any, Any, Any] | WaypointLike[Any, Any, Any],
+        second: Way[Any, Any, Any] | WaypointLike[Any, Any, Any],
+        /,
+        *others: Way[Any, Any, Any] | WaypointLike[Any, Any, Any],
         name: str | None = None,
-    ) -> Way[TIn, tuple[TLeft, TRight], TStore]:
-        """Execute two sub-paths concurrently using structured concurrency.
+    ) -> Way[Any, Any, Any]:
+        """Execute two or more sub-paths concurrently using structured concurrency.
 
-        Both branches receive the same input ``TIn`` and run inside an
-        ``anyio.create_task_group()``. If either branch raises an error or
-        times out, the sibling branch is cancelled automatically.
+        All branches receive the same input ``TIn`` and run concurrently inside
+        an ``asyncio.TaskGroup`` (with an ``anyio.create_task_group()`` fallback).
+        If any branch raises an error or times out, all sibling branches are
+        cancelled automatically.
 
         Args:
-            left: First concurrent path producing ``TLeft``.
-            right: Second concurrent path producing ``TRight``.
+            first: First concurrent path.
+            second: Second concurrent path.
+            *others: Optional additional concurrent paths (3rd, 4th, ...).
             name: Optional name for the parallel fork/join group.
 
         Returns:
-            A ``Way[TIn, tuple[TLeft, TRight], TStore]`` returning
-            ``(left_result, right_result)``.
+            A ``Way`` producing a tuple of branch results in declaration order.
         """
-        left_way = Way._coerce(left)
-        right_way = Way._coerce(right)
+        coerced = tuple(Way._coerce(step)._root for step in (first, second, *others))
         return Way(
             ParallelNode(
                 node_id=next_node_id("par"),
                 name=name or "parallel",
-                left=left_way._root,
-                right=right_way._root,
+                branches=coerced,
             )
         )
 
@@ -667,7 +749,7 @@ class Way[I, O, S]:
     def override(
         self,
         target_name: str,
-        replacement: WaypointLike[Any, Any, S],
+        replacement: WaypointLike[Any, Any, Any],
     ) -> Way[I, O, S]:
         """Return a new ``Way`` with every node named ``target_name`` substituted.
 

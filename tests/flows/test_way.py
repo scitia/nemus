@@ -213,3 +213,71 @@ async def test_sync_blocking_waypoint_does_not_block_event_loop() -> None:
     res, _ = await asyncio.gather(engine.run(way, 41), ticker())
     assert res == 42
     assert heartbeat_ticks >= 2
+
+
+@pytest.mark.asyncio
+async def test_multi_way_parallel_three_and_four_branches_and_cancellation() -> None:
+    @waypoint(name="b1")
+    async def b1(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        await asyncio.sleep(0.01)
+        return x + 1
+
+    @waypoint(name="b2")
+    async def b2(x: int, ctx: ExecutionContext[EmptyStore]) -> str:
+        await asyncio.sleep(0.01)
+        return f"v={x}"
+
+    @waypoint(name="b3")
+    async def b3(x: int, ctx: ExecutionContext[EmptyStore]) -> bool:
+        return x > 0
+
+    @waypoint(name="b4")
+    async def b4(x: int, ctx: ExecutionContext[EmptyStore]) -> float:
+        return float(x) * 2.5
+
+    engine = FlowEngine()
+    three_way = Way.parallel(b1, b2, b3, name="three_checks")
+    assert await engine.run(three_way, 4) == (5, "v=4", True)
+
+    four_way = Way.parallel(b1, b2, b3, b4, name="four_checks")
+    assert await engine.run(four_way, 4) == (5, "v=4", True, 10.0)
+
+    # Failure in 3rd branch cancels siblings 1 and 2
+    cancelled: list[str] = []
+
+    async def slow_one(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        try:
+            await asyncio.sleep(5.0)
+            return x
+        except asyncio.CancelledError:
+            cancelled.append("one")
+            raise
+
+    async def slow_two(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        try:
+            await asyncio.sleep(5.0)
+            return x
+        except asyncio.CancelledError:
+            cancelled.append("two")
+            raise
+
+    async def failing_three(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        await asyncio.sleep(0.01)
+        raise RuntimeError("third failed")
+
+    cancel_three = Way.parallel(slow_one, slow_two, failing_three, name="cancel_3")
+    with pytest.raises(FlowExecutionError, match="third failed"):
+        await engine.run(cancel_three, 1)
+    assert set(cancelled) == {"one", "two"}
+
+
+@pytest.mark.asyncio
+async def test_optional_when_without_negative_passes_through_unchanged() -> None:
+    @waypoint(name="double")
+    def double(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        return x * 2
+
+    engine = FlowEngine()
+    opt_way = Way.when(lambda x: x > 10, double, name="maybe_double")
+    assert await engine.run(opt_way, 5) == 5
+    assert await engine.run(opt_way, 20) == 40

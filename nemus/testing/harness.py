@@ -258,7 +258,7 @@ class FlowTestHarness[I, O, S]:
     def override(
         self,
         target_name: str,
-        replacement: WaypointLike[Any, Any, S],
+        replacement: WaypointLike[Any, Any, Any],
     ) -> FlowTestHarness[I, O, S]:
         """Return a new harness with ``target_name`` replaced by ``replacement``.
 
@@ -300,6 +300,25 @@ class FlowTestHarness[I, O, S]:
             options=options,
             resources=self._resources,
             hooks=self._hooks,
+        )
+
+    def with_timeout(self, timeout_seconds: float | None) -> FlowTestHarness[I, O, S]:
+        """Return a new harness with a custom flow-level timeout.
+
+        Preserves existing ``wait_for_side_effects`` and ``capture_trace`` flags.
+
+        Args:
+            timeout_seconds: Flow-level timeout in seconds, or ``None`` to disable.
+
+        Returns:
+            New ``FlowTestHarness`` configured with ``timeout_seconds``.
+        """
+        return self.with_options(
+            ExecutionOptions(
+                wait_for_side_effects=self._options.wait_for_side_effects,
+                timeout_seconds=timeout_seconds,
+                capture_trace=self._options.capture_trace,
+            )
         )
 
     def with_hooks(self, *hooks: ExecutionHooks) -> FlowTestHarness[I, O, S]:

@@ -73,12 +73,21 @@ class BranchNode:
 
 @dataclass(frozen=True, slots=True)
 class ParallelNode:
-    """Concurrent fan-out / fan-in node executing ``left`` and ``right`` together."""
+    """Concurrent fan-out / fan-in node executing two or more ``branches`` together."""
 
     node_id: str
     name: str
-    left: IRNode
-    right: IRNode
+    branches: tuple[IRNode, ...]
+
+    @property
+    def left(self) -> IRNode:
+        """First parallel branch (alias for ``branches[0]``)."""
+        return self.branches[0]
+
+    @property
+    def right(self) -> IRNode:
+        """Second parallel branch (alias for ``branches[1]``)."""
+        return self.branches[1]
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,8 +164,8 @@ def collect_named_nodes(node: IRNode) -> list[tuple[str, str]]:
             _walk(current.positive)
             _walk(current.negative)
         elif isinstance(current, ParallelNode):
-            _walk(current.left)
-            _walk(current.right)
+            for branch in current.branches:
+                _walk(branch)
         elif isinstance(current, EmitNode):
             _walk(current.inner)
             found.append((current.name, "emit"))
@@ -230,18 +239,21 @@ def replace_named_node(
         )
 
     if isinstance(node, ParallelNode):
-        new_left, c1 = replace_named_node(node.left, target_name, replacement)
-        new_right, c2 = replace_named_node(node.right, target_name, replacement)
-        if c1 + c2 == 0:
+        new_branches: list[IRNode] = []
+        total_replaced = 0
+        for branch in node.branches:
+            updated, count = replace_named_node(branch, target_name, replacement)
+            new_branches.append(updated)
+            total_replaced += count
+        if total_replaced == 0:
             return (node, 0)
         return (
             ParallelNode(
                 node_id=next_node_id("par"),
                 name=node.name,
-                left=new_left,
-                right=new_right,
+                branches=tuple(new_branches),
             ),
-            c1 + c2,
+            total_replaced,
         )
 
     if isinstance(node, EmitNode):

@@ -16,7 +16,12 @@ from typing import Any, Literal, TypedDict
 
 from fastapi import FastAPI, HTTPException
 from langgraph.graph import END, START, StateGraph
-from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_attempt, wait_exponential
+from tenacity import (
+    AsyncRetrying,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 from examples.ecommerce.models import (
     CheckoutRequest,

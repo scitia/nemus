@@ -44,7 +44,12 @@ from prometheus_client import (
     Histogram,
     generate_latest,
 )
-from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential
+from tenacity import (
+    Retrying,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 from examples.ecommerce.models import (
     CheckoutRequest,

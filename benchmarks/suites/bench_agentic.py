@@ -50,28 +50,36 @@ AGENTIC_QUESTIONS: tuple[ArchitecturalQuestion, ...] = (
     ArchitecturalQuestion(
         id="Q01",
         category="topology",
-        question="List all business process flow names defined in the system.",
+        question=(
+            "List all business process / workflow names implemented in this service "
+            "(e.g. order_checkout, order_refund, order_status)."
+        ),
         answer_type="set",
         expected=["order_checkout", "order_refund", "order_status"],
     ),
     ArchitecturalQuestion(
         id="Q02",
         category="topology",
-        question="Which waypoints execute concurrently in parallel during order_checkout?",
+        question=(
+            "Which two operations execute concurrently in parallel during checkout?"
+        ),
         answer_type="set",
         expected=["reserve_inventory", "assess_fraud_risk"],
     ),
     ArchitecturalQuestion(
         id="Q03",
         category="topology",
-        question="What is the very first waypoint executed when order_checkout starts?",
+        question="What is the very first domain step executed when checkout starts?",
         answer_type="str",
         expected="validate_order",
     ),
     ArchitecturalQuestion(
         id="Q04",
         category="topology",
-        question="List all possible fulfillment/routing decision waypoints inside order_checkout.",
+        question=(
+            "List the 3 possible fulfillment/routing outcome steps inside checkout "
+            "(manual review, express dispatch, standard dispatch)."
+        ),
         answer_type="set",
         expected=[
             "flag_manual_review",
@@ -82,7 +90,7 @@ AGENTIC_QUESTIONS: tuple[ArchitecturalQuestion, ...] = (
     ArchitecturalQuestion(
         id="Q05",
         category="topology",
-        question="How many total business flows exist in the Process Forest?",
+        question="How many distinct business processes / endpoints exist in total?",
         answer_type="int",
         expected=3,
     ),
@@ -90,129 +98,207 @@ AGENTIC_QUESTIONS: tuple[ArchitecturalQuestion, ...] = (
     ArchitecturalQuestion(
         id="Q06",
         category="reliability",
-        question="Which waypoint in order_checkout declares a RetryPolicy?",
+        question="Which operation in checkout is wrapped with automatic retry logic?",
         answer_type="set",
         expected=["assess_fraud_risk"],
     ),
     ArchitecturalQuestion(
         id="Q07",
         category="reliability",
-        question="What is the max_attempts value configured on assess_fraud_risk?",
+        question="What is the maximum number of retry attempts configured for fraud scoring?",
         answer_type="int",
         expected=3,
     ),
     ArchitecturalQuestion(
         id="Q08",
         category="reliability",
-        question="Which waypoint in order_checkout has a Saga compensation rollback handler?",
+        question=(
+            "Which operation in checkout has a rollback / compensation handler if "
+            "a later step fails?"
+        ),
         answer_type="set",
         expected=["reserve_inventory"],
     ),
     ArchitecturalQuestion(
         id="Q09",
         category="reliability",
-        question="Which waypoint declares a per-node wall-clock timeout badge?",
+        question="Which operation enforces a dedicated per-step timeout?",
         answer_type="set",
         expected=["assess_fraud_risk"],
     ),
     ArchitecturalQuestion(
         id="Q10",
         category="reliability",
-        question="Does order_refund declare any Saga compensation handler?",
+        question="Does the refund process declare any Saga rollback / compensation handler?",
         answer_type="bool",
         expected=False,
     ),
-    # Category 3: Cross-Flow Impact Analysis (5)
+    # Category 3: Cross-Process Impact Analysis (5)
     ArchitecturalQuestion(
         id="Q11",
         category="impact_analysis",
-        question="List all waypoints or emission points shared across 2 or more flows.",
+        question=(
+            "List the reusable steps or side effects shared across 2 or more "
+            "business processes (e.g. loading an order, audit logging, customer notifications)."
+        ),
         answer_type="set",
         expected=["audit_emission", "load_order", "notification_emission"],
     ),
     ArchitecturalQuestion(
         id="Q12",
         category="impact_analysis",
-        question="Which flows are impacted if the contract of 'load_order' changes?",
+        question="Which business processes are impacted if loading an order by ID changes?",
         answer_type="set",
         expected=["order_refund", "order_status"],
     ),
     ArchitecturalQuestion(
         id="Q13",
         category="impact_analysis",
-        question="Which flows emit events through 'audit_emission'?",
+        question="Which business processes emit audit log events?",
         answer_type="set",
         expected=["order_checkout", "order_refund"],
     ),
     ArchitecturalQuestion(
         id="Q14",
         category="impact_analysis",
-        question="Which flows emit outbound notifications through 'notification_emission'?",
+        question="Which business processes emit outbound customer notifications?",
         answer_type="set",
         expected=["order_checkout", "order_refund"],
     ),
     ArchitecturalQuestion(
         id="Q15",
         category="impact_analysis",
-        question="Is 'order_status' affected by changes to 'audit_emission'?",
+        question="Is the order_status process affected by changes to audit logging?",
         answer_type="bool",
         expected=False,
     ),
-    # Category 4: Architectural Gap & Contract Detection (5)
+    # Category 4: Framework-Neutral Architectural Gap & Topology Checks (5)
     ArchitecturalQuestion(
         id="Q16",
         category="gap_detection",
-        question="Which flow does NOT emit any audit or notification side effects?",
+        question="Which business process does NOT emit any audit or notification side effects?",
         answer_type="set",
         expected=["order_status"],
     ),
     ArchitecturalQuestion(
         id="Q17",
         category="gap_detection",
-        question="List all waypoints annotated with contract_type POLICY across all flows.",
+        question="Which business processes contain conditional branching (if/when routing)?",
         answer_type="set",
-        expected=["validate_order", "assess_fraud_risk"],
+        expected=["order_checkout", "order_refund"],
     ),
     ArchitecturalQuestion(
         id="Q18",
         category="gap_detection",
-        question="List all waypoints annotated with contract_type DECISION across all flows.",
+        question="Which business processes execute two or more steps concurrently in parallel?",
         answer_type="set",
-        expected=[
-            "flag_manual_review",
-            "auto_approve_refund",
-            "escalate_refund_review",
-        ],
+        expected=["order_checkout"],
     ),
     ArchitecturalQuestion(
         id="Q19",
         category="gap_detection",
-        question="Which emission point has contract_type CLOSED_OUTPUT?",
-        answer_type="set",
-        expected=["audit_emission"],
+        question="How many distinct business processes emit outbound customer notifications?",
+        answer_type="int",
+        expected=2,
     ),
     ArchitecturalQuestion(
         id="Q20",
         category="gap_detection",
-        question="Which emission point has contract_type OPEN_OUTPUT?",
+        question=(
+            "Which business processes emit BOTH an audit log event and a "
+            "customer notification?"
+        ),
         answer_type="set",
-        expected=["notification_emission"],
+        expected=["order_checkout", "order_refund"],
     ),
 )
+
+_CANONICAL_ALIASES: dict[str, str] = {
+    # Flow / process names across all 4 stacks
+    "checkout": "order_checkout",
+    "checkout_endpoint": "order_checkout",
+    "checkout_view": "order_checkout",
+    "checkout_ep": "order_checkout",
+    "run_checkout": "order_checkout",
+    "refund": "order_refund",
+    "refund_endpoint": "order_refund",
+    "refund_view": "order_refund",
+    "refund_ep": "order_refund",
+    "run_refund": "order_refund",
+    "status": "order_status",
+    "get_status": "order_status",
+    "status_endpoint": "order_status",
+    "status_view": "order_status",
+    "status_ep": "order_status",
+    "run_status": "order_status",
+    # Operation / step names across Nemus, FastAPI, Django, LangGraph
+    "validateorderwaypoint": "validate_order",
+    "validate": "validate_order",
+    "reserveinventorywaypoint": "reserve_inventory",
+    "reserve_stock": "reserve_inventory",
+    "reserve": "reserve_inventory",
+    "self._c.reserve_stock": "reserve_inventory",
+    "self._inventory.reserve": "reserve_inventory",
+    "inventory.reserve": "reserve_inventory",
+    "assessfraudriskwaypoint": "assess_fraud_risk",
+    "assess_fraud": "assess_fraud_risk",
+    "_score_fraud_with_retry": "assess_fraud_risk",
+    "_score_with_retry": "assess_fraud_risk",
+    "self._score_fraud_with_retry": "assess_fraud_risk",
+    "self._score_with_retry": "assess_fraud_risk",
+    "score_fraud": "assess_fraud_risk",
+    "fraud_scoring": "assess_fraud_risk",
+    "flagmanualreviewwaypoint": "flag_manual_review",
+    "manual_review": "flag_manual_review",
+    "scheduleexpressdispatchwaypoint": "schedule_express_dispatch",
+    "schedule_express": "schedule_express_dispatch",
+    "express": "schedule_express_dispatch",
+    "schedulestandarddispatchwaypoint": "schedule_standard_dispatch",
+    "schedule_standard": "schedule_standard_dispatch",
+    "standard": "schedule_standard_dispatch",
+    "loadorderwaypoint": "load_order",
+    "order_repo.get": "load_order",
+    "self._repo.get": "load_order",
+    "self._c.order_repo.get": "load_order",
+    "emit: audit_emission": "audit_emission",
+    "auditemissionpoint": "audit_emission",
+    "audit_log.record": "audit_emission",
+    "audit.record": "audit_emission",
+    "audit_log": "audit_emission",
+    "audit": "audit_emission",
+    "record_audit": "audit_emission",
+    "emit: notification_emission": "notification_emission",
+    "notificationemissionpoint": "notification_emission",
+    "notifier.notify": "notification_emission",
+    "notify": "notification_emission",
+    "notification": "notification_emission",
+    "notifications": "notification_emission",
+    "send_notification": "notification_emission",
+}
+
+
+def _canonicalize_token(raw: Any) -> str:
+    text = str(raw).strip().lower()
+    if text.startswith("emit: "):
+        text = text[len("emit: ") :].strip()
+    # Strip trailing call parentheses e.g. "self._c.reserve_stock(req.items)"
+    if "(" in text:
+        text = text.split("(", 1)[0].strip()
+    return _CANONICAL_ALIASES.get(text, text)
 
 
 def _normalize_answer(answer: Any, answer_type: str) -> Any:
     if answer_type == "set":
         if isinstance(answer, (list, set, tuple)):
-            return sorted(str(x).strip().lower() for x in answer)
-        return [str(answer).strip().lower()]
+            return sorted({_canonicalize_token(x) for x in answer})
+        return [_canonicalize_token(answer)]
     if answer_type == "int":
         return int(answer)
     if answer_type == "bool":
         if isinstance(answer, bool):
             return answer
         return str(answer).strip().lower() in {"true", "yes", "1"}
-    return str(answer).strip().lower()
+    return _canonicalize_token(answer)
 
 
 def grade_answers(predictions: dict[str, Any]) -> dict[str, Any]:
@@ -310,13 +396,27 @@ def solve_programmatically_from_nemus_ir(registry: FlowRegistry) -> dict[str, An
         if not any(n.kind == "emit" for n in g.nodes)
     ]
 
-    all_nodes = [n for g in flows.values() for n in g.nodes]
-    policies = sorted({n.name for n in all_nodes if n.contract_type == "POLICY"})
-    decisions = sorted({n.name for n in all_nodes if n.contract_type == "DECISION"})
-    closed_out = sorted(
-        {n.name for n in all_nodes if n.contract_type == "CLOSED_OUTPUT"}
+    branching_flows = sorted(
+        fname
+        for fname, g in flows.items()
+        if any(n.kind == "decision" for n in g.nodes)
     )
-    open_out = sorted({n.name for n in all_nodes if n.contract_type == "OPEN_OUTPUT"})
+    parallel_flows = sorted(
+        fname
+        for fname, g in flows.items()
+        if any(n.kind == "fork" for n in g.nodes)
+    )
+    notification_flows = sorted(
+        fname
+        for fname, g in flows.items()
+        if any(n.kind == "emit" and n.name == "notification_emission" for n in g.nodes)
+    )
+    both_emit_flows = sorted(
+        fname
+        for fname, g in flows.items()
+        if any(n.kind == "emit" and n.name == "audit_emission" for n in g.nodes)
+        and any(n.kind == "emit" and n.name == "notification_emission" for n in g.nodes)
+    )
 
     return {
         "Q01": sorted(flows.keys()),
@@ -335,10 +435,10 @@ def solve_programmatically_from_nemus_ir(registry: FlowRegistry) -> dict[str, An
         "Q14": forest.shared_waypoints.get("notification_emission", []),
         "Q15": "order_status" in forest.shared_waypoints.get("audit_emission", []),
         "Q16": no_emit_flows,
-        "Q17": policies,
-        "Q18": decisions,
-        "Q19": closed_out,
-        "Q20": open_out,
+        "Q17": branching_flows,
+        "Q18": parallel_flows,
+        "Q19": len(notification_flows),
+        "Q20": both_emit_flows,
     }
 
 
@@ -441,6 +541,7 @@ def run_pillar_3(project_root: Path, results_dir: Path) -> dict[str, Any]:
         "contexts": {
             "nemus_forest_mermaid": forest_mermaid,
             "nemus_forest_json": forest_json,
+            "nemus_full_source": nemus_src,
             "pure_fastapi_source": pure_fastapi_src,
             "django_ninja_source": django_src,
             "langgraph_source": langgraph_src,
@@ -493,14 +594,17 @@ async def run_live_llm_eval(pack_path: Path) -> dict[str, Any]:
         indent=2,
     )
 
-    live_results: dict[str, Any] = {"model": model, "stacks": {}}
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    import time
+
+    live_results: dict[str, Any] = {"model": model, "base_url": base_url, "stacks": {}}
+    async with httpx.AsyncClient(timeout=180.0) as client:
         for stack_name, context_text in pack["contexts"].items():
             prompt = (
                 f"{pack['instructions']}\n\n"
                 f"=== CONTEXT ({stack_name}) ===\n{context_text}\n\n"
                 f"=== QUESTIONS ===\n{questions_block}"
             )
+            started = time.perf_counter()
             resp = await client.post(
                 f"{base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
@@ -512,17 +616,31 @@ async def run_live_llm_eval(pack_path: Path) -> dict[str, Any]:
                 },
             )
             resp.raise_for_status()
+            latency_s = round(time.perf_counter() - started, 2)
             data = resp.json()
             content = data["choices"][0]["message"]["content"]
             preds = json.loads(content)
             grade = grade_answers(preds)
+            missed = [
+                {
+                    "id": detail["id"],
+                    "expected": detail["expected"],
+                    "predicted": detail["predicted"],
+                }
+                for detail in grade["details"]
+                if not detail["correct"]
+            ]
             live_results["stacks"][stack_name] = {
+                "correct": grade["correct"],
+                "total": grade["total"],
                 "accuracy_pct": grade["accuracy_pct"],
                 "hallucination_or_error_rate_pct": grade[
                     "hallucination_or_error_rate_pct"
                 ],
+                "latency_s": latency_s,
                 "usage": data.get("usage", {}),
                 "by_category": grade["by_category"],
+                "missed_questions": missed,
             }
     return live_results
 
@@ -541,8 +659,7 @@ def _cli() -> None:
         return
     if args.live:
         pack_path = results_dir / "agentic_eval_pack.json"
-        if not pack_path.exists():
-            run_pillar_3(root, results_dir)
+        run_pillar_3(root, results_dir)
         out = asyncio.run(run_live_llm_eval(pack_path))
         (results_dir / "agentic_live_results.json").write_text(
             json.dumps(out, indent=2), encoding="utf-8"

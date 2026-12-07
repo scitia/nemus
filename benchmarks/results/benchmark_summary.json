@@ -1,6 +1,6 @@
 {
   "environment": {
-    "timestamp_utc": "2026-12-03T14:01:42.032957+00:00",
+    "timestamp_utc": "2026-12-07T00:12:43.585045+00:00",
     "os": "Darwin 27.2.0",
     "machine": "arm64",
     "processor": "arm",
@@ -21,70 +21,70 @@
     "in_process_micro": {
       "iterations": 400,
       "pure_python_async": {
-        "p50_ms": 0.0413,
-        "p95_ms": 0.0454,
-        "p99_ms": 0.0565,
-        "mean_ms": 0.0418,
-        "ops_per_sec": 23864.2
+        "p50_ms": 0.0386,
+        "p95_ms": 0.0445,
+        "p99_ms": 0.0557,
+        "mean_ms": 0.0388,
+        "ops_per_sec": 25758.8
       },
       "nemus_no_trace": {
-        "p50_ms": 0.2544,
-        "p95_ms": 0.2757,
-        "p99_ms": 0.3201,
-        "mean_ms": 0.2556,
-        "ops_per_sec": 3911.4
+        "p50_ms": 0.2508,
+        "p95_ms": 0.2696,
+        "p99_ms": 0.3018,
+        "mean_ms": 0.2524,
+        "ops_per_sec": 3961.6
       },
       "nemus_with_trace": {
-        "p50_ms": 0.2575,
-        "p95_ms": 0.2792,
-        "p99_ms": 0.3062,
-        "mean_ms": 0.2592,
-        "ops_per_sec": 3857.1
+        "p50_ms": 0.2563,
+        "p95_ms": 0.2823,
+        "p99_ms": 0.3034,
+        "mean_ms": 0.2583,
+        "ops_per_sec": 3869.7
       },
       "langgraph_stategraph": {
-        "p50_ms": 0.8706,
-        "p95_ms": 0.9345,
-        "p99_ms": 0.9825,
-        "mean_ms": 0.8767,
-        "ops_per_sec": 1140.5
+        "p50_ms": 0.8707,
+        "p95_ms": 0.9398,
+        "p99_ms": 0.9905,
+        "mean_ms": 0.8764,
+        "ops_per_sec": 1140.9
       },
-      "nemus_vs_langgraph_speedup_x": 3.42,
-      "nemus_overhead_over_pure_python_ms": 0.2131
+      "nemus_vs_langgraph_speedup_x": 3.47,
+      "nemus_overhead_over_pure_python_ms": 0.2122
     },
     "http_end_to_end": {
       "total_requests": 160,
       "concurrency": 16,
       "nemus_fastapi": {
-        "p50_ms": 3.6028,
-        "p95_ms": 18.7795,
-        "p99_ms": 19.0556,
-        "mean_ms": 4.9874,
-        "rps": 2947.6
+        "p50_ms": 3.5526,
+        "p95_ms": 18.9052,
+        "p99_ms": 19.1422,
+        "mean_ms": 4.9595,
+        "rps": 2960.4
       },
       "pure_fastapi": {
-        "p50_ms": 2.3565,
-        "p95_ms": 2.7541,
-        "p99_ms": 2.8105,
-        "mean_ms": 2.2843,
-        "rps": 5894.0
+        "p50_ms": 2.0765,
+        "p95_ms": 2.6199,
+        "p99_ms": 2.806,
+        "mean_ms": 2.0924,
+        "rps": 6089.2
       },
       "django_ninja": {
-        "p50_ms": 6.2644,
-        "p95_ms": 7.4785,
-        "p99_ms": 7.8163,
-        "mean_ms": 6.0943,
-        "rps": 2441.1
+        "p50_ms": 6.1962,
+        "p95_ms": 7.3158,
+        "p99_ms": 7.9931,
+        "mean_ms": 6.0783,
+        "rps": 2433.8
       },
       "langgraph_fastapi": {
-        "p50_ms": 11.819,
-        "p95_ms": 12.5896,
-        "p99_ms": 12.8372,
-        "mean_ms": 11.5803,
-        "rps": 1306.0
+        "p50_ms": 12.3014,
+        "p95_ms": 28.8595,
+        "p99_ms": 29.5406,
+        "mean_ms": 15.4017,
+        "rps": 978.0
       },
-      "nemus_vs_pure_fastapi_p50_diff_ms": 1.2463,
-      "nemus_vs_django_rps_ratio": 1.21,
-      "nemus_vs_langgraph_rps_ratio": 2.26
+      "nemus_vs_pure_fastapi_p50_diff_ms": 1.4761,
+      "nemus_vs_django_rps_ratio": 1.22,
+      "nemus_vs_langgraph_rps_ratio": 3.03
     },
     "real_uvicorn_disk_db": {
       "server": "uvicorn (real TCP 127.0.0.1)",
@@ -92,75 +92,75 @@
       "total_requests": 200,
       "concurrency": 16,
       "nemus_fastapi": {
-        "p50_ms": 9.6629,
-        "p95_ms": 42.2983,
-        "p99_ms": 47.1755,
-        "mean_ms": 14.196,
-        "rps": 1061.1
+        "p50_ms": 10.9413,
+        "p95_ms": 32.9371,
+        "p99_ms": 43.5167,
+        "mean_ms": 13.3535,
+        "rps": 1126.1
       },
       "pure_fastapi": {
-        "p50_ms": 11.5773,
-        "p95_ms": 31.3825,
-        "p99_ms": 42.0285,
-        "mean_ms": 13.2205,
-        "rps": 1140.1
+        "p50_ms": 11.4945,
+        "p95_ms": 35.209,
+        "p99_ms": 59.0891,
+        "mean_ms": 14.2725,
+        "rps": 1057.6
       },
       "django_ninja": {
-        "p50_ms": 9.1883,
-        "p95_ms": 30.4998,
-        "p99_ms": 49.3532,
-        "mean_ms": 12.6435,
-        "rps": 1194.0
+        "p50_ms": 10.1236,
+        "p95_ms": 26.0055,
+        "p99_ms": 33.295,
+        "mean_ms": 12.4525,
+        "rps": 1208.5
       },
       "langgraph_fastapi": {
-        "p50_ms": 14.8906,
-        "p95_ms": 40.302,
-        "p99_ms": 55.7914,
-        "mean_ms": 18.1381,
-        "rps": 837.2
+        "p50_ms": 13.5248,
+        "p95_ms": 41.5295,
+        "p99_ms": 58.4875,
+        "mean_ms": 17.4101,
+        "rps": 880.5
       },
-      "nemus_vs_pure_fastapi_p50_diff_ms": -1.9144,
-      "nemus_vs_pure_fastapi_p95_diff_ms": 10.9158,
-      "nemus_vs_django_rps_ratio": 0.89,
-      "nemus_vs_langgraph_rps_ratio": 1.27
+      "nemus_vs_pure_fastapi_p50_diff_ms": -0.5532,
+      "nemus_vs_pure_fastapi_p95_diff_ms": -2.2719,
+      "nemus_vs_django_rps_ratio": 0.93,
+      "nemus_vs_langgraph_rps_ratio": 1.28
     },
     "observability_tax": {
       "iterations": 250,
       "base_no_trace": {
-        "p50_ms": 0.1541,
-        "p95_ms": 0.2044,
-        "p99_ms": 0.2424,
-        "mean_ms": 0.1605
+        "p50_ms": 0.1466,
+        "p95_ms": 0.2001,
+        "p99_ms": 0.289,
+        "mean_ms": 0.1538
       },
       "with_trace": {
-        "p50_ms": 0.1366,
-        "p95_ms": 0.1781,
-        "p99_ms": 0.194,
-        "mean_ms": 0.1412
+        "p50_ms": 0.1347,
+        "p95_ms": 0.171,
+        "p99_ms": 0.182,
+        "mean_ms": 0.1385
       },
       "with_prometheus": {
-        "p50_ms": 0.1331,
-        "p95_ms": 0.1561,
-        "p99_ms": 0.1784,
-        "mean_ms": 0.1344
+        "p50_ms": 0.1309,
+        "p95_ms": 0.1549,
+        "p99_ms": 0.1877,
+        "mean_ms": 0.1331
       },
       "with_opentelemetry": {
-        "p50_ms": 0.2405,
-        "p95_ms": 0.2886,
-        "p99_ms": 0.4603,
-        "mean_ms": 0.323
+        "p50_ms": 0.245,
+        "p95_ms": 0.3032,
+        "p99_ms": 0.457,
+        "mean_ms": 0.3396
       },
       "all_combined": {
-        "p50_ms": 0.2606,
-        "p95_ms": 0.3182,
-        "p99_ms": 0.4779,
-        "mean_ms": 0.2719
+        "p50_ms": 0.2645,
+        "p95_ms": 0.3087,
+        "p99_ms": 0.4922,
+        "mean_ms": 0.2744
       },
       "delta_ms_vs_base": {
-        "with_trace": -0.0175,
-        "with_prometheus": -0.021,
-        "with_opentelemetry": 0.0864,
-        "all_combined": 0.1065
+        "with_trace": -0.0119,
+        "with_prometheus": -0.0157,
+        "with_opentelemetry": 0.0984,
+        "all_combined": 0.1179
       }
     },
     "soak_stability": {
@@ -170,9 +170,9 @@
       "background_emits_completed": 714,
       "saga_invariant_preserved": true,
       "leaked_asyncio_tasks": 0,
-      "peak_traced_memory_kb": 125.02,
-      "retained_memory_delta_kb": 39.08,
-      "current_traced_memory_kb": 39.02
+      "peak_traced_memory_kb": 132.9,
+      "retained_memory_delta_kb": 32.77,
+      "current_traced_memory_kb": 32.7
     }
   },
   "pillar_2_complexity": {
@@ -205,8 +205,8 @@
         "app.py"
       ],
       "file_count": 1,
-      "loc": 378,
-      "sloc": 332,
+      "loc": 383,
+      "sloc": 337,
       "lloc": 168,
       "cyclomatic_avg": 3.75,
       "cyclomatic_max": 8,
@@ -216,7 +216,7 @@
       "cognitive_max": 17,
       "cognitive_max_symbol": "app.py:checkout",
       "max_nesting_depth": 4,
-      "maintainability_index_avg": 40.62,
+      "maintainability_index_avg": 40.55,
       "halstead_volume": 255.5,
       "halstead_effort": 1362.4,
       "halstead_est_bugs": 0.085
@@ -226,8 +226,8 @@
         "app.py"
       ],
       "file_count": 1,
-      "loc": 450,
-      "sloc": 398,
+      "loc": 455,
+      "sloc": 403,
       "lloc": 218,
       "cyclomatic_avg": 3.29,
       "cyclomatic_max": 7,
@@ -237,7 +237,7 @@
       "cognitive_max": 11,
       "cognitive_max_symbol": "app.py:checkout",
       "max_nesting_depth": 3,
-      "maintainability_index_avg": 30.8,
+      "maintainability_index_avg": 30.75,
       "halstead_volume": 608.8,
       "halstead_effort": 5300.0,
       "halstead_est_bugs": 0.203
@@ -247,8 +247,8 @@
         "app.py"
       ],
       "file_count": 1,
-      "loc": 355,
-      "sloc": 295,
+      "loc": 360,
+      "sloc": 300,
       "lloc": 230,
       "cyclomatic_avg": 1.08,
       "cyclomatic_max": 2,
@@ -258,7 +258,7 @@
       "cognitive_max": 7,
       "cognitive_max_symbol": "app.py:_build_checkout_graph",
       "max_nesting_depth": 2,
-      "maintainability_index_avg": 43.75,
+      "maintainability_index_avg": 43.67,
       "halstead_volume": 100.1,
       "halstead_effort": 307.9,
       "halstead_est_bugs": 0.033
@@ -296,17 +296,17 @@
       "nemus_forest_mermaid": 865,
       "nemus_forest_json": 2451,
       "nemus_full_source": 4473,
-      "pure_fastapi_full_source": 2718,
-      "django_ninja_full_source": 3382,
-      "langgraph_full_source": 2905
+      "pure_fastapi_full_source": 2724,
+      "django_ninja_full_source": 3388,
+      "langgraph_full_source": 2911
     },
     "compression_ratios": {
-      "mermaid_vs_pure_fastapi_x": 3.14,
-      "mermaid_vs_django_ninja_x": 3.91,
-      "mermaid_vs_langgraph_x": 3.36,
+      "mermaid_vs_pure_fastapi_x": 3.15,
+      "mermaid_vs_django_ninja_x": 3.92,
+      "mermaid_vs_langgraph_x": 3.37,
       "mermaid_token_reduction_vs_pure_fastapi_pct": 68.2,
-      "mermaid_token_reduction_vs_django_pct": 74.4,
-      "mermaid_token_reduction_vs_langgraph_pct": 70.2
+      "mermaid_token_reduction_vs_django_pct": 74.5,
+      "mermaid_token_reduction_vs_langgraph_pct": 70.3
     },
     "deterministic_ir_oracle_grade": {
       "correct": 20,
@@ -343,7 +343,7 @@
         "max_nesting_depth": 4,
         "max_cognitive_complexity": 17,
         "avg_cognitive_complexity": 3.08,
-        "maintainability_index_avg": 40.62
+        "maintainability_index_avg": 40.55
       },
       "django_ninja": {
         "auto_generated_forest_diagram": false,
@@ -353,7 +353,7 @@
         "max_nesting_depth": 3,
         "max_cognitive_complexity": 11,
         "avg_cognitive_complexity": 2.06,
-        "maintainability_index_avg": 30.8
+        "maintainability_index_avg": 30.75
       },
       "langgraph_fastapi": {
         "auto_generated_forest_diagram": false,
@@ -363,7 +363,7 @@
         "max_nesting_depth": 2,
         "max_cognitive_complexity": 7,
         "avg_cognitive_complexity": 0.83,
-        "maintainability_index_avg": 43.75
+        "maintainability_index_avg": 43.67
       }
     },
     "blind_study_quiz_path": "human_eval_quiz.md",

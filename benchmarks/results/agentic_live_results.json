@@ -1,0 +1,494 @@
+{
+  "model": "qwen2.5:7b",
+  "base_url": "http://localhost:11434/v1",
+  "stacks": {
+    "nemus_forest_mermaid": {
+      "correct": 15,
+      "total": 20,
+      "accuracy_pct": 75.0,
+      "hallucination_or_error_rate_pct": 25.0,
+      "latency_s": 14.18,
+      "usage": {
+        "prompt_tokens": 1759,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 251,
+        "total_tokens": 2010
+      },
+      "by_category": {
+        "topology": 60.0,
+        "reliability": 100.0,
+        "impact_analysis": 80.0,
+        "gap_detection": 60.0
+      },
+      "missed_questions": [
+        {
+          "id": "Q02",
+          "expected": [
+            "reserve_inventory",
+            "assess_fraud_risk"
+          ],
+          "predicted": [
+            "inventory_and_fraud"
+          ]
+        },
+        {
+          "id": "Q04",
+          "expected": [
+            "flag_manual_review",
+            "schedule_express_dispatch",
+            "schedule_standard_dispatch"
+          ],
+          "predicted": [
+            "reserve_inventory",
+            "schedule_express_dispatch",
+            "schedule_standard_dispatch"
+          ]
+        },
+        {
+          "id": "Q12",
+          "expected": [
+            "order_refund",
+            "order_status"
+          ],
+          "predicted": [
+            "order_checkout",
+            "order_refund"
+          ]
+        },
+        {
+          "id": "Q17",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        },
+        {
+          "id": "Q20",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        }
+      ]
+    },
+    "nemus_forest_json": {
+      "correct": 17,
+      "total": 20,
+      "accuracy_pct": 85.0,
+      "hallucination_or_error_rate_pct": 15.0,
+      "latency_s": 17.51,
+      "usage": {
+        "prompt_tokens": 3339,
+        "prompt_tokens_details": {
+          "cached_tokens": 79
+        },
+        "completion_tokens": 267,
+        "total_tokens": 3606
+      },
+      "by_category": {
+        "topology": 100.0,
+        "reliability": 100.0,
+        "impact_analysis": 60.0,
+        "gap_detection": 80.0
+      },
+      "missed_questions": [
+        {
+          "id": "Q12",
+          "expected": [
+            "order_refund",
+            "order_status"
+          ],
+          "predicted": [
+            "order_checkout",
+            "order_refund"
+          ]
+        },
+        {
+          "id": "Q13",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout",
+            "order_refund",
+            "order_status"
+          ]
+        },
+        {
+          "id": "Q20",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        }
+      ]
+    },
+    "nemus_full_source": {
+      "correct": 15,
+      "total": 20,
+      "accuracy_pct": 75.0,
+      "hallucination_or_error_rate_pct": 25.0,
+      "latency_s": 24.44,
+      "usage": {
+        "prompt_tokens": 5457,
+        "prompt_tokens_details": {
+          "cached_tokens": 77
+        },
+        "completion_tokens": 302,
+        "total_tokens": 5759
+      },
+      "by_category": {
+        "topology": 100.0,
+        "reliability": 100.0,
+        "impact_analysis": 60.0,
+        "gap_detection": 40.0
+      },
+      "missed_questions": [
+        {
+          "id": "Q13",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "AuditEmissionPoint"
+          ]
+        },
+        {
+          "id": "Q14",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "NotificationEmissionPoint"
+          ]
+        },
+        {
+          "id": "Q16",
+          "expected": [
+            "order_status"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        },
+        {
+          "id": "Q17",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "FlagManualReviewWaypoint",
+            "AutoApproveRefundWaypoint",
+            "EscalateRefundReviewWaypoint"
+          ]
+        },
+        {
+          "id": "Q20",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "AuditEmissionPoint",
+            "NotificationEmissionPoint"
+          ]
+        }
+      ]
+    },
+    "pure_fastapi_source": {
+      "correct": 12,
+      "total": 20,
+      "accuracy_pct": 60.0,
+      "hallucination_or_error_rate_pct": 40.0,
+      "latency_s": 17.77,
+      "usage": {
+        "prompt_tokens": 3613,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        },
+        "completion_tokens": 255,
+        "total_tokens": 3868
+      },
+      "by_category": {
+        "topology": 60.0,
+        "reliability": 60.0,
+        "impact_analysis": 60.0,
+        "gap_detection": 60.0
+      },
+      "missed_questions": [
+        {
+          "id": "Q02",
+          "expected": [
+            "reserve_inventory",
+            "assess_fraud_risk"
+          ],
+          "predicted": [
+            "_c.inventory.reserve",
+            "self._score_fraud_with_retry"
+          ]
+        },
+        {
+          "id": "Q04",
+          "expected": [
+            "flag_manual_review",
+            "schedule_express_dispatch",
+            "schedule_standard_dispatch"
+          ],
+          "predicted": [
+            "MANUAL_REVIEW",
+            "SCHEDULED_EXPRESS",
+            "SCHEDULED_STANDARD"
+          ]
+        },
+        {
+          "id": "Q08",
+          "expected": [
+            "reserve_inventory"
+          ],
+          "predicted": "checkout"
+        },
+        {
+          "id": "Q09",
+          "expected": [
+            "assess_fraud_risk"
+          ],
+          "predicted": "score_fraud_with_retry"
+        },
+        {
+          "id": "Q11",
+          "expected": [
+            "audit_emission",
+            "load_order",
+            "notification_emission"
+          ],
+          "predicted": [
+            "load order",
+            "audit logging",
+            "customer notifications"
+          ]
+        },
+        {
+          "id": "Q12",
+          "expected": [
+            "order_refund",
+            "order_status"
+          ],
+          "predicted": [
+            "order_status"
+          ]
+        },
+        {
+          "id": "Q17",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        },
+        {
+          "id": "Q20",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        }
+      ]
+    },
+    "django_ninja_source": {
+      "correct": 12,
+      "total": 20,
+      "accuracy_pct": 60.0,
+      "hallucination_or_error_rate_pct": 40.0,
+      "latency_s": 19.55,
+      "usage": {
+        "prompt_tokens": 4278,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        },
+        "completion_tokens": 256,
+        "total_tokens": 4534
+      },
+      "by_category": {
+        "topology": 60.0,
+        "reliability": 60.0,
+        "impact_analysis": 60.0,
+        "gap_detection": 60.0
+      },
+      "missed_questions": [
+        {
+          "id": "Q03",
+          "expected": "validate_order",
+          "predicted": "reserve_stock"
+        },
+        {
+          "id": "Q04",
+          "expected": [
+            "flag_manual_review",
+            "schedule_express_dispatch",
+            "schedule_standard_dispatch"
+          ],
+          "predicted": [
+            "OrderStatus.MANUAL_REVIEW",
+            "OrderStatus.SCHEDULED_EXPRESS",
+            "OrderStatus.SCHEDULED_STANDARD"
+          ]
+        },
+        {
+          "id": "Q08",
+          "expected": [
+            "reserve_inventory"
+          ],
+          "predicted": "checkout"
+        },
+        {
+          "id": "Q09",
+          "expected": [
+            "assess_fraud_risk"
+          ],
+          "predicted": "checkout"
+        },
+        {
+          "id": "Q11",
+          "expected": [
+            "audit_emission",
+            "load_order",
+            "notification_emission"
+          ],
+          "predicted": [
+            "load_order",
+            "audit_logging",
+            "customer_notifications"
+          ]
+        },
+        {
+          "id": "Q12",
+          "expected": [
+            "order_refund",
+            "order_status"
+          ],
+          "predicted": [
+            "order_checkout",
+            "order_refund"
+          ]
+        },
+        {
+          "id": "Q17",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        },
+        {
+          "id": "Q20",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        }
+      ]
+    },
+    "langgraph_source": {
+      "correct": 15,
+      "total": 20,
+      "accuracy_pct": 75.0,
+      "hallucination_or_error_rate_pct": 25.0,
+      "latency_s": 18.34,
+      "usage": {
+        "prompt_tokens": 3815,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        },
+        "completion_tokens": 258,
+        "total_tokens": 4073
+      },
+      "by_category": {
+        "topology": 80.0,
+        "reliability": 80.0,
+        "impact_analysis": 60.0,
+        "gap_detection": 80.0
+      },
+      "missed_questions": [
+        {
+          "id": "Q02",
+          "expected": [
+            "reserve_inventory",
+            "assess_fraud_risk"
+          ],
+          "predicted": [
+            "validate_order",
+            "reserve_inventory"
+          ]
+        },
+        {
+          "id": "Q08",
+          "expected": [
+            "reserve_inventory"
+          ],
+          "predicted": [
+            "persist_and_emit"
+          ]
+        },
+        {
+          "id": "Q12",
+          "expected": [
+            "order_refund",
+            "order_status"
+          ],
+          "predicted": [
+            "order_checkout",
+            "order_refund",
+            "order_status"
+          ]
+        },
+        {
+          "id": "Q13",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout",
+            "order_refund",
+            "order_status"
+          ]
+        },
+        {
+          "id": "Q20",
+          "expected": [
+            "order_checkout",
+            "order_refund"
+          ],
+          "predicted": [
+            "order_checkout"
+          ]
+        }
+      ]
+    }
+  }
+}

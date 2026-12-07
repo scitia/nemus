@@ -150,3 +150,24 @@ async def test_harness_captures_failure_retry_and_compensation_assertions() -> N
         ok_run.assert_failed()
     with pytest.raises(AssertionError):
         ok_run.assert_node_not_executed("low_handler")
+
+
+@pytest.mark.asyncio
+async def test_harness_with_timeout_and_typed_override_ergonomics() -> None:
+    import asyncio
+
+    from nemus import FlowTimeoutError
+
+    original = _build_sample_flow()
+
+    async def slow_step(x: int, _ctx: ExecutionContext[object]) -> int:
+        await asyncio.sleep(1.0)
+        return x
+
+    run = await (
+        FlowTestHarness(original)
+        .override("step_one", slow_step)
+        .with_timeout(0.03)
+        .run(1)
+    )
+    run.assert_failed(FlowTimeoutError)

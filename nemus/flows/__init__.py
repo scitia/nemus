@@ -24,6 +24,7 @@ from nemus.flows.builder import (
     FlowBuilder,
     FlowPathBuilder,
     FlowRegistry,
+    TypedFlowBuilder,
 )
 from nemus.flows.contracts import (
     FlowMetadata,
@@ -101,6 +102,7 @@ __all__ = [
     "SideEffect",
     "TraceCollectorHooks",
     "TraceEvent",
+    "TypedFlowBuilder",
     "Way",
     "Waypoint",
     "WaypointContractType",

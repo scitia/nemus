@@ -115,3 +115,41 @@ def test_process_forest_detects_shared_waypoints_and_renders_mermaid() -> None:
     assert 'subgraph shared["Shared Waypoints"]' in mermaid
     assert "shared_loader (used in 2 flows)" in mermaid
     assert "-. uses .->" in mermaid
+
+
+def test_visualizer_renders_three_way_parallel_and_skips_identity_node_in_when() -> (
+    None
+):
+    @waypoint(name="s1")
+    def s1(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        return x
+
+    @waypoint(name="s2")
+    def s2(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        return x + 1
+
+    @waypoint(name="s3")
+    def s3(x: int, ctx: ExecutionContext[EmptyStore]) -> int:
+        return x + 2
+
+    @waypoint(name="adjust")
+    def adjust(
+        triple: tuple[int, int, int], ctx: ExecutionContext[EmptyStore]
+    ) -> tuple[int, int, int]:
+        return triple
+
+    flow = (
+        Flow.builder(name="three_way_opt")
+        .start(s1, EmptyStore)
+        .parallel(s1, s2, s3, name="triple_fork")
+        .when(lambda t: t[0] > 0, adjust, name="optional_adjust")
+        .build()
+    )
+
+    mermaid = flow.to_mermaid()
+    assert "fork: triple_fork" in mermaid
+    assert "|branch 1|" in mermaid
+    assert "|branch 2|" in mermaid
+    assert "|branch 3|" in mermaid
+    assert "|false (skip)|" in mermaid
+    assert '["identity"]' not in mermaid

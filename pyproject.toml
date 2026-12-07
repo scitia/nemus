@@ -94,6 +94,10 @@ docs = [
     "mkdocs-material>=9.5.0",
     "mkdocstrings[python]>=0.27.0",
 ]
+examples-ai = [
+    "qdrant-client>=1.12.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.28.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["nemus"]
@@ -147,8 +151,12 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not integration'"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: tests requiring live external services (Qdrant / Ollama / Langfuse)",
+]
 filterwarnings = [
     "error",
     "ignore::DeprecationWarning:aiosqlite.*",

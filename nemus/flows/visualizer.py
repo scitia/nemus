@@ -263,16 +263,28 @@ def flow_to_graph(root: IRNode, *, flow_name: str = "anonymous") -> FlowGraph:
                     badges=badges,
                 )
             )
-            p_start, p_end = _build(current.positive)
-            n_start, n_end = _build(current.negative)
             join_id = _new_id()
+            if isinstance(current.positive, IdentityNode):
+                edges.append(
+                    GraphEdge(source=dec_id, target=join_id, label="true (skip)")
+                )
+            else:
+                p_start, p_end = _build(current.positive)
+                edges.append(GraphEdge(source=dec_id, target=p_start, label="true"))
+                edges.append(GraphEdge(source=p_end, target=join_id))
+
+            if isinstance(current.negative, IdentityNode):
+                edges.append(
+                    GraphEdge(source=dec_id, target=join_id, label="false (skip)")
+                )
+            else:
+                n_start, n_end = _build(current.negative)
+                edges.append(GraphEdge(source=dec_id, target=n_start, label="false"))
+                edges.append(GraphEdge(source=n_end, target=join_id))
+
             nodes.append(
                 GraphNode(id=join_id, label="merge", kind="join", name="merge")
             )
-            edges.append(GraphEdge(source=dec_id, target=p_start, label="true"))
-            edges.append(GraphEdge(source=dec_id, target=n_start, label="false"))
-            edges.append(GraphEdge(source=p_end, target=join_id))
-            edges.append(GraphEdge(source=n_end, target=join_id))
             return (dec_id, join_id)
 
         if isinstance(current, ParallelNode):
@@ -289,14 +301,23 @@ def flow_to_graph(root: IRNode, *, flow_name: str = "anonymous") -> FlowGraph:
                     badges=badges,
                 )
             )
-            l_start, l_end = _build(current.left)
-            r_start, r_end = _build(current.right)
+            branch_spans = [_build(branch) for branch in current.branches]
             join_id = _new_id()
             nodes.append(GraphNode(id=join_id, label="join", kind="join", name="join"))
-            edges.append(GraphEdge(source=fork_id, target=l_start, label="left"))
-            edges.append(GraphEdge(source=fork_id, target=r_start, label="right"))
-            edges.append(GraphEdge(source=l_end, target=join_id))
-            edges.append(GraphEdge(source=r_end, target=join_id))
+            branch_labels: tuple[str, ...]
+            if len(branch_spans) == 2:
+                branch_labels = ("left", "right")
+            else:
+                branch_labels = tuple(
+                    f"branch {idx}" for idx in range(1, len(branch_spans) + 1)
+                )
+            for (b_start, b_end), edge_label in zip(
+                branch_spans, branch_labels, strict=True
+            ):
+                edges.append(
+                    GraphEdge(source=fork_id, target=b_start, label=edge_label)
+                )
+                edges.append(GraphEdge(source=b_end, target=join_id))
             return (fork_id, join_id)
 
         # EmitNode

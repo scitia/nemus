@@ -1,0 +1,31 @@
+# Local integration stack for Knowledge Hub (OrbStack / Docker Compose)
+# Usage:
+#   docker compose -f examples/knowledge_hub/docker-compose.yml up -d
+#
+# Services:
+#   - Qdrant Dashboard / API: http://localhost:6333/dashboard
+#   - Jaeger OTLP UI:         http://localhost:16686  (OTLP HTTP: http://localhost:4318/v1/traces)
+#
+# For full self-hosted Langfuse v3 (native OTLP at http://localhost:3000/api/public/otel/v1/traces):
+#   git clone https://github.com/langfuse/langfuse.git && cd langfuse && docker compose up -d
+# Or point LANGFUSE_HOST=https://cloud.langfuse.com in .env.
+#
+# Note: Run Ollama natively on macOS (`ollama serve`) so it uses Apple Silicon Metal GPU.
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  jaeger:
+    image: jaegertracing/jaeger:2.4.0
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+
+volumes:
+  qdrant_data:

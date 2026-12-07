@@ -44,10 +44,14 @@ def _infer_node_io(
         pos_in, pos_out = _infer_node_io(node.positive)
         neg_in, neg_out = _infer_node_io(node.negative)
         return (pos_in or neg_in, pos_out if pos_out == neg_out else None)
-    # ParallelNode produces a tuple[L, R]
-    left_in, _ = _infer_node_io(node.left)
-    right_in, _ = _infer_node_io(node.right)
-    return (left_in or right_in, tuple)
+    # ParallelNode produces a tuple of all branch results
+    inferred_in: type[Any] | None = None
+    for branch in node.branches:
+        branch_in, _ = _infer_node_io(branch)
+        if branch_in is not None:
+            inferred_in = branch_in
+            break
+    return (inferred_in, tuple)
 
 
 def _types_compatible(output_type: type[Any], input_type: type[Any]) -> bool:
@@ -107,8 +111,12 @@ def validate_ir_tree(node: IRNode) -> None:
         return
 
     if isinstance(node, ParallelNode):
-        validate_ir_tree(node.left)
-        validate_ir_tree(node.right)
+        if len(node.branches) < 2:
+            raise FlowDefinitionError(
+                f"ParallelNode '{node.name}' must have at least 2 branches"
+            )
+        for branch in node.branches:
+            validate_ir_tree(branch)
         return
 
     # SequenceNode

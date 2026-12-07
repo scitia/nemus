@@ -31,8 +31,11 @@ from nemus.flows.visualizer import (
 from nemus.flows.way import ConditionFn, Way
 
 N = TypeVar("N")
-L = TypeVar("L")
-R = TypeVar("R")
+T1 = TypeVar("T1")
+T2 = TypeVar("T2")
+T3 = TypeVar("T3")
+T4 = TypeVar("T4")
+TModel = TypeVar("TModel", bound=BaseModel)
 
 
 class EmptyStore:
@@ -85,6 +88,30 @@ class Flow[I, O, S]:
         self.output_model = output_model
         self.tags = tuple(tags)
 
+    @overload
+    @classmethod
+    def builder(
+        cls,
+        *,
+        name: str,
+        description: str = "",
+        input_model: type[TModel],
+        output_model: type[BaseModel] | None = None,
+        tags: tuple[str, ...] = (),
+    ) -> TypedFlowBuilder[TModel]: ...
+
+    @overload
+    @classmethod
+    def builder(
+        cls,
+        *,
+        name: str,
+        description: str = "",
+        input_model: None = None,
+        output_model: type[BaseModel] | None = None,
+        tags: tuple[str, ...] = (),
+    ) -> FlowBuilder: ...
+
     @classmethod
     def builder(
         cls,
@@ -94,8 +121,12 @@ class Flow[I, O, S]:
         input_model: type[BaseModel] | None = None,
         output_model: type[BaseModel] | None = None,
         tags: tuple[str, ...] = (),
-    ) -> FlowBuilder:
+    ) -> FlowBuilder | TypedFlowBuilder[Any]:
         """Create a fluent ``FlowBuilder`` for assembling a ``Flow``.
+
+        When ``input_model`` is provided, the returned builder narrows the
+        flow's static input type ``I`` to ``input_model`` even when the first
+        waypoint accepts a broader union or base type across multiple flows.
 
         Args:
             name: Unique flow identifier.
@@ -105,12 +136,20 @@ class Flow[I, O, S]:
             tags: Optional grouping tags.
 
         Returns:
-            A ``FlowBuilder`` ready for ``.start(...)``.
+            A ``FlowBuilder`` (or ``TypedFlowBuilder``) ready for ``.start(...)``.
         """
+        if input_model is not None:
+            return TypedFlowBuilder(
+                name=name,
+                description=description,
+                input_model=input_model,
+                output_model=output_model,
+                tags=tags,
+            )
         return FlowBuilder(
             name=name,
             description=description,
-            input_model=input_model,
+            input_model=None,
             output_model=output_model,
             tags=tags,
         )
@@ -118,7 +157,7 @@ class Flow[I, O, S]:
     def override(
         self,
         target_name: str,
-        replacement: WaypointLike[Any, Any, S],
+        replacement: WaypointLike[Any, Any, Any],
     ) -> Flow[I, O, S]:
         """Return a new ``Flow`` with node ``target_name`` replaced by ``replacement``.
 
@@ -167,8 +206,8 @@ class Flow[I, O, S]:
         return self.way.to_mermaid(flow_name=self.name)
 
 
-class FlowBuilder:
-    """Entry point of the fluent builder API for defining a ``Flow``."""
+class _BaseFlowBuilder:
+    """Shared state for fluent ``FlowBuilder`` and ``TypedFlowBuilder``."""
 
     def __init__(
         self,
@@ -185,34 +224,11 @@ class FlowBuilder:
         self._output_model = output_model
         self._tags = tags
 
-    @overload
-    def start[TIn, TOut, TStore](
-        self,
-        first_step: Callable[[TIn, Any], Coroutine[Any, Any, TOut]],
-        store_factory: Callable[[], TStore],
-    ) -> FlowPathBuilder[TIn, TOut, TStore]: ...
-
-    @overload
-    def start[TIn, TOut, TStore](
-        self,
-        first_step: Way[TIn, TOut, TStore] | WaypointLike[TIn, TOut, TStore],
-        store_factory: Callable[[], TStore],
-    ) -> FlowPathBuilder[TIn, TOut, TStore]: ...
-
-    def start[TIn, TOut, TStore](
+    def _build_start(
         self,
         first_step: Any,
-        store_factory: Callable[[], TStore],
-    ) -> FlowPathBuilder[TIn, TOut, TStore]:
-        """Begin constructing a flow from its entry waypoint or sub-way.
-
-        Args:
-            first_step: Initial ``Waypoint``, callable, or ``Way``.
-            store_factory: Factory invoked per run to create an isolated store.
-
-        Returns:
-            A typed ``FlowPathBuilder[TIn, TOut, TStore]`` supporting fluent chaining.
-        """
+        store_factory: Callable[[], Any],
+    ) -> FlowPathBuilder[Any, Any, Any]:
         way = (
             first_step if isinstance(first_step, Way) else Way.from_waypoint(first_step)
         )
@@ -225,6 +241,70 @@ class FlowBuilder:
             current=way,
             store_factory=store_factory,
         )
+
+
+class FlowBuilder(_BaseFlowBuilder):
+    """Entry point of the fluent builder API for defining a ``Flow``."""
+
+    @overload
+    def start[TIn, TOut, TStore](
+        self,
+        first_step: Callable[[TIn, Any], Coroutine[Any, Any, TOut]],
+        store_factory: Callable[[], TStore],
+    ) -> FlowPathBuilder[TIn, TOut, TStore]: ...
+
+    @overload
+    def start[TIn, TOut, TStore](
+        self,
+        first_step: Way[TIn, TOut, Any] | WaypointLike[TIn, TOut, Any],
+        store_factory: Callable[[], TStore],
+    ) -> FlowPathBuilder[TIn, TOut, TStore]: ...
+
+    def start[TIn, TOut, TStore](
+        self,
+        first_step: Any,
+        store_factory: Callable[[], TStore],
+    ) -> FlowPathBuilder[TIn, TOut, TStore]:
+        """Begin constructing a flow from its entry waypoint or sub-way.
+
+        The flow's store type ``TStore`` is always inferred from
+        ``store_factory`` so shared entry waypoints accepting
+        ``ExecutionContext[Any]`` preserve the concrete store type.
+
+        Args:
+            first_step: Initial ``Waypoint``, callable, or ``Way``.
+            store_factory: Factory invoked per run to create an isolated store.
+
+        Returns:
+            A typed ``FlowPathBuilder[TIn, TOut, TStore]`` supporting fluent chaining.
+        """
+        return self._build_start(first_step, store_factory)
+
+
+class TypedFlowBuilder[TInModel: BaseModel](_BaseFlowBuilder):
+    """``FlowBuilder`` narrowed to a concrete Pydantic ``input_model`` type."""
+
+    @overload
+    def start[TOut, TStore](
+        self,
+        first_step: Callable[[Any, Any], Coroutine[Any, Any, TOut]],
+        store_factory: Callable[[], TStore],
+    ) -> FlowPathBuilder[TInModel, TOut, TStore]: ...
+
+    @overload
+    def start[TOut, TStore](
+        self,
+        first_step: Way[Any, TOut, Any] | WaypointLike[Any, TOut, Any],
+        store_factory: Callable[[], TStore],
+    ) -> FlowPathBuilder[TInModel, TOut, TStore]: ...
+
+    def start[TOut, TStore](
+        self,
+        first_step: Any,
+        store_factory: Callable[[], TStore],
+    ) -> FlowPathBuilder[TInModel, TOut, TStore]:
+        """Begin constructing a flow whose input type is locked to ``TInModel``."""
+        return self._build_start(first_step, store_factory)
 
 
 class FlowPathBuilder[I, O, S]:
@@ -266,16 +346,65 @@ class FlowPathBuilder[I, O, S]:
         """Append a sequential step receiving ``O`` and returning ``N``."""
         return self._next(self._current.then(next_step))
 
+    @overload
     def parallel(
         self,
-        left: Way[O, L, S] | WaypointLike[O, L, S],
-        right: Way[O, R, S] | WaypointLike[O, R, S],
+        first: Way[O, T1, S] | WaypointLike[O, T1, S],
+        second: Way[O, T2, S] | WaypointLike[O, T2, S],
+        /,
         *,
         name: str | None = None,
-    ) -> FlowPathBuilder[I, tuple[L, R], S]:
-        """Fan out ``O`` into two concurrent branches returning ``(L, R)``."""
-        return self._next(self._current.then(Way.parallel(left, right, name=name)))
+    ) -> FlowPathBuilder[I, tuple[T1, T2], S]: ...
 
+    @overload
+    def parallel(
+        self,
+        first: Way[O, T1, S] | WaypointLike[O, T1, S],
+        second: Way[O, T2, S] | WaypointLike[O, T2, S],
+        third: Way[O, T3, S] | WaypointLike[O, T3, S],
+        /,
+        *,
+        name: str | None = None,
+    ) -> FlowPathBuilder[I, tuple[T1, T2, T3], S]: ...
+
+    @overload
+    def parallel(
+        self,
+        first: Way[O, T1, S] | WaypointLike[O, T1, S],
+        second: Way[O, T2, S] | WaypointLike[O, T2, S],
+        third: Way[O, T3, S] | WaypointLike[O, T3, S],
+        fourth: Way[O, T4, S] | WaypointLike[O, T4, S],
+        /,
+        *,
+        name: str | None = None,
+    ) -> FlowPathBuilder[I, tuple[T1, T2, T3, T4], S]: ...
+
+    @overload
+    def parallel(
+        self,
+        first: Way[O, Any, S] | WaypointLike[O, Any, S],
+        second: Way[O, Any, S] | WaypointLike[O, Any, S],
+        third: Way[O, Any, S] | WaypointLike[O, Any, S],
+        fourth: Way[O, Any, S] | WaypointLike[O, Any, S],
+        fifth: Way[O, Any, S] | WaypointLike[O, Any, S],
+        /,
+        *others: Way[O, Any, S] | WaypointLike[O, Any, S],
+        name: str | None = None,
+    ) -> FlowPathBuilder[I, tuple[Any, ...], S]: ...
+
+    def parallel(
+        self,
+        first: Way[O, Any, S] | WaypointLike[O, Any, S],
+        second: Way[O, Any, S] | WaypointLike[O, Any, S],
+        /,
+        *others: Way[O, Any, S] | WaypointLike[O, Any, S],
+        name: str | None = None,
+    ) -> FlowPathBuilder[I, Any, S]:
+        """Fan out ``O`` into two or more concurrent branches returning a tuple."""
+        parallel_way: Way[O, Any, S] = Way.parallel(first, second, *others, name=name)
+        return self._next(self._current.then(parallel_way))
+
+    @overload
     def when(
         self,
         condition: ConditionFn[O, S],
@@ -283,11 +412,33 @@ class FlowPathBuilder[I, O, S]:
         negative: Way[O, N, S] | WaypointLike[O, N, S],
         *,
         name: str | None = None,
-    ) -> FlowPathBuilder[I, N, S]:
-        """Branch on ``O`` into ``positive`` or ``negative``."""
-        return self._next(
-            self._current.then(Way.when(condition, positive, negative, name=name))
+    ) -> FlowPathBuilder[I, N, S]: ...
+
+    @overload
+    def when(
+        self,
+        condition: ConditionFn[O, S],
+        positive: Way[O, O, S] | WaypointLike[O, O, S],
+        negative: None = None,
+        *,
+        name: str | None = None,
+    ) -> FlowPathBuilder[I, O, S]: ...
+
+    def when(
+        self,
+        condition: ConditionFn[O, S],
+        positive: Way[O, Any, S] | WaypointLike[O, Any, S],
+        negative: Way[O, Any, S] | WaypointLike[O, Any, S] | None = None,
+        *,
+        name: str | None = None,
+    ) -> FlowPathBuilder[I, Any, S]:
+        """Branch on ``O`` into ``positive`` or optional ``negative`` (pass-through)."""
+        branch_way: Way[O, Any, S] = (
+            Way.when(condition, positive, name=name)
+            if negative is None
+            else Way.when(condition, positive, negative, name=name)
         )
+        return self._next(self._current.then(branch_way))
 
     def emit(
         self,
@@ -424,4 +575,5 @@ __all__ = [
     "FlowBuilder",
     "FlowPathBuilder",
     "FlowRegistry",
+    "TypedFlowBuilder",
 ]
