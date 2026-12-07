@@ -1,20 +1,22 @@
-<div align="center">
-  <img src="docs/assets/nemus-icon.svg" alt="Nemus" width="150" />
-  <h1>Nemus</h1>
-  <p>
-    <strong>A Python framework for structuring complex business logic as clear, composable workflow graphs.</strong>
-  </p>
-  <p>
-    <a href="docs/getting-started.md">Getting Started</a> ·
-    <a href="docs/architecture.md">Architecture</a> ·
-    <a href="docs/benchmarks.md">Benchmarks</a> ·
-    <a href="docs/reference/index.md">API Reference</a>
-  </p>
-</div>
+<p align="center">
+  <img src="https://scitia.github.io/nemus/assets/nemus-icon.svg" alt="Nemus" width="150" />
+</p>
+
+<h1 align="center">Nemus</h1>
+
+<p align="center">
+  <strong>A Python framework for structuring complex business logic as clear, composable workflow graphs.</strong>
+</p>
+
+<p align="center">
+  <a href="https://scitia.github.io/nemus/getting-started/">Getting Started</a> ·
+  <a href="https://scitia.github.io/nemus/architecture/">Architecture</a> ·
+  <a href="https://scitia.github.io/nemus/benchmarks/">Benchmarks</a> ·
+  <a href="https://scitia.github.io/nemus/reference/">API Reference</a>
+</p>
 
 <br />
 
-> [!NOTE]
 > **Looking for something else?**
 > - For trivial single-step CRUD endpoints, plain FastAPI or Django handlers need less boilerplate — Nemus coexists with regular FastAPI routes in the same app.
 > - For long-running *durable* workflows that must survive process crashes across hours or days, use [Temporal](https://temporal.io/), [DBOS](https://www.dbos.dev/), or [Restate](https://restate.dev/). Nemus runs **in-process** with zero external broker or state database.
@@ -23,11 +25,11 @@
 ## Highlights
 
 - **Minimal core (`nemus.flows`)** — depends strictly on `pydantic` and `anyio`; never imports FastAPI, OpenTelemetry, or Prometheus unless you opt in.
-- **Immutable executable graph IR** — compose workflows with `.then()`, `.parallel()`, `Way.when()`, `.emit()`, `.with_retry()`, `.with_timeout()`, and `.with_compensation()` while retaining full [runtime graph introspection](docs/architecture.md) (Mermaid & JSON).
-- **Production reliability built in** — per-flow and per-node timeouts, exponential backoff + jitter [`RetryPolicy`](docs/reliability-and-observability.md), automatic **LIFO Saga rollbacks**, structured concurrency cancellation, and safe background `emit` draining on shutdown.
-- **First-class observability** — single `ExecutionHooks` protocol powering built-in `ExecutionTrace`, [OpenTelemetry](docs/reliability-and-observability.md) (`nemus[otel]`), [Prometheus](docs/reliability-and-observability.md) (`nemus[prometheus]`), and `contextvars` structured logging.
-- **Zero-mock failure testing** — fail-fast startup validation plus non-mutating `flow.override("node", stub)` and [`FlowTestHarness`](docs/testing-and-dx.md) to test retries, branches, and Saga rollbacks without `unittest.mock.patch`.
-- **Native FastAPI integration** — expose flows at your exact business REST paths via [`Nemus(FastAPI)` or `NemusExtension`](docs/fastapi-integration.md) with full OpenAPI schemas, `Depends` → `context.resources` wiring, and optional protected `/_nemus/*` introspection.
+- **Immutable executable graph IR** — compose workflows with `.then()`, `.parallel()`, `Way.when()`, `.emit()`, `.with_retry()`, `.with_timeout()`, and `.with_compensation()` while retaining full [runtime graph introspection](https://scitia.github.io/nemus/architecture/) (Mermaid & JSON).
+- **Production reliability built in** — per-flow and per-node timeouts, exponential backoff + jitter [`RetryPolicy`](https://scitia.github.io/nemus/reliability-and-observability/), automatic **LIFO Saga rollbacks**, structured concurrency cancellation, and safe background `emit` draining on shutdown.
+- **First-class observability** — single `ExecutionHooks` protocol powering built-in `ExecutionTrace`, [OpenTelemetry](https://scitia.github.io/nemus/reliability-and-observability/) (`nemus[otel]`), [Prometheus](https://scitia.github.io/nemus/reliability-and-observability/) (`nemus[prometheus]`), and `contextvars` structured logging.
+- **Zero-mock failure testing** — fail-fast startup validation plus non-mutating `flow.override("node", stub)` and [`FlowTestHarness`](https://scitia.github.io/nemus/testing-and-dx/) to test retries, branches, and Saga rollbacks without `unittest.mock.patch`.
+- **Native FastAPI integration** — expose flows at your exact business REST paths via [`Nemus(FastAPI)` or `NemusExtension`](https://scitia.github.io/nemus/fastapi-integration/) with full OpenAPI schemas, `Depends` → `context.resources` wiring, and optional protected `/_nemus/*` introspection.
 - **Strictly typed** — Python 3.12+ with PEP 561 `py.typed`, verified under `mypy --strict`.
 
 ## Install
@@ -68,7 +70,7 @@ status = await FlowEngine().run(checkout_flow, order, resources=resources)
 print(checkout_flow.to_mermaid())
 ```
 
-See [Getting Started](docs/getting-started.md) for full runnable waypoints and policies, [FastAPI Integration](docs/fastapi-integration.md) for mounting flows onto REST routes, and [Testing & DX](docs/testing-and-dx.md) for zero-mock failure testing with `FlowTestHarness`.
+See [Getting Started](https://scitia.github.io/nemus/getting-started/) for full runnable waypoints and policies, [FastAPI Integration](https://scitia.github.io/nemus/fastapi-integration/) for mounting flows onto REST routes, and [Testing & DX](https://scitia.github.io/nemus/testing-and-dx/) for zero-mock failure testing with `FlowTestHarness`.
 
 ## Benchmarks
 
@@ -81,17 +83,17 @@ Measured on an identical 3-process E-Commerce specification (parallel checks, co
 - **68% smaller AI-agent context** — `865` tokens (Process Forest Mermaid) vs `2,724` in FastAPI (`tiktoken` `o200k_base`), plus `20/20` deterministic architecture & impact queries via `FlowRegistry` without an LLM.
 - **0 leaked tasks & 0 orphaned Qdrant vectors** across `1,000` fault soak runs and `200` concurrent Docker Qdrant chaos runs (25% post-upsert faults).
 
-Read the full multi-round methodology, SLOC trade-offs, and reproduction steps in [Benchmarks](docs/benchmarks.md).
+Read the full multi-round methodology, SLOC trade-offs, and reproduction steps in [Benchmarks](https://scitia.github.io/nemus/benchmarks/).
 
 ## Documentation
 
-- [Getting Started](docs/getting-started.md) — installation, waypoints, flows, and running the example app
-- [Architecture & Process Forests](docs/architecture.md) — subpackage isolation, `Way` IR, `FlowRegistry`, and contract taxonomy
-- [FastAPI Integration](docs/fastapi-integration.md) — `Nemus(FastAPI)`, `NemusExtension`, `RestRoute`, `Depends` injection, and `/_nemus/*` security
-- [Reliability & Observability](docs/reliability-and-observability.md) — timeouts, retries, Saga rollbacks, side-effect draining, OpenTelemetry, Prometheus, and structured logging
-- [Testing & Developer Experience](docs/testing-and-dx.md) — fail-fast validation, `flow.override()`, and `FlowTestHarness`
-- [Benchmarks](docs/benchmarks.md) — reproducible runtime, complexity, and agentic context benchmarks
-- [API Reference](docs/reference/index.md) — auto-generated reference from Google-style docstrings
+- [Getting Started](https://scitia.github.io/nemus/getting-started/) — installation, waypoints, flows, and running the example app
+- [Architecture & Process Forests](https://scitia.github.io/nemus/architecture/) — subpackage isolation, `Way` IR, `FlowRegistry`, and contract taxonomy
+- [FastAPI Integration](https://scitia.github.io/nemus/fastapi-integration/) — `Nemus(FastAPI)`, `NemusExtension`, `RestRoute`, `Depends` injection, and `/_nemus/*` security
+- [Reliability & Observability](https://scitia.github.io/nemus/reliability-and-observability/) — timeouts, retries, Saga rollbacks, side-effect draining, OpenTelemetry, Prometheus, and structured logging
+- [Testing & Developer Experience](https://scitia.github.io/nemus/testing-and-dx/) — fail-fast validation, `flow.override()`, and `FlowTestHarness`
+- [Benchmarks](https://scitia.github.io/nemus/benchmarks/) — reproducible runtime, complexity, and agentic context benchmarks
+- [API Reference](https://scitia.github.io/nemus/reference/) — auto-generated reference from Google-style docstrings
 
 ## Local Example & Development
 
@@ -104,4 +106,4 @@ uv run mkdocs serve                                             # Local docs sit
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/scitia/nemus/blob/main/LICENSE)
