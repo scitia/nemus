@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new capability or API improvement for Nemus
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What workflow or developer-experience problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or solution
+      description: Show an example of how you would like this to look in Python.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Architectural fit
+      description: Does this keep core `nemus.flows` strictly on `pydantic` + `anyio`, or belong in an optional extra?
+    validations:
+      required: false
