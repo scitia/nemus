@@ -16,29 +16,29 @@ Measured on an identical 3-process E-Commerce domain (parallel checks, condition
 
 <div class="nemus-metrics">
   <div class="nemus-metric-card">
-    <div class="nemus-metric-card__value">2.83×</div>
-    <div class="nemus-metric-card__label">Lower Cognitive Complexity</div>
-    <div class="nemus-metric-card__detail">Peak <code>6</code> (max nesting <code>1</code>) vs <code>17</code> in hand-written FastAPI and <code>11</code> in Django.</div>
+    <div class="nemus-metric-card__value">1.67×</div>
+    <div class="nemus-metric-card__label">Lower Peak Cognitive Complexity</div>
+    <div class="nemus-metric-card__detail">Peak <code>6</code> (nesting <code>1</code>, total <code>13</code>) vs <code>10</code> (total <code>23</code>) in Pure FastAPI and <code>13</code> in LangGraph.</div>
   </div>
   <div class="nemus-metric-card">
-    <div class="nemus-metric-card__value">14 LOC</div>
-    <div class="nemus-metric-card__label">Saga Rollback Test</div>
-    <div class="nemus-metric-card__detail">Isolated failure injection via <code>FlowTestHarness.override</code> vs <code>32–38 LOC</code> across baselines.</div>
+    <div class="nemus-metric-card__value">0.048 ms</div>
+    <div class="nemus-metric-card__label">In-Process Engine Latency</div>
+    <div class="nemus-metric-card__detail"><code>+9 µs</code> over raw Python (<code>0.039 ms</code>); <code>18.2×</code> faster than LangGraph (<code>0.869 ms</code> p50).</div>
   </div>
   <div class="nemus-metric-card">
-    <div class="nemus-metric-card__value">0.25 ms</div>
-    <div class="nemus-metric-card__label">In-Process Engine Overhead</div>
-    <div class="nemus-metric-card__detail"><code>+0.21 ms</code> over raw Python; <code>3.47×</code> faster than LangGraph (<code>0.87 ms</code> p50).</div>
+    <div class="nemus-metric-card__value">94%</div>
+    <div class="nemus-metric-card__label">FastAPI HTTP Throughput</div>
+    <div class="nemus-metric-card__detail"><code>962.7 RPS</code> (<code>p50 12.66 ms</code>) over real Uvicorn + SQLite WAL vs <code>1,023.8 RPS</code> raw FastAPI.</div>
   </div>
   <div class="nemus-metric-card">
-    <div class="nemus-metric-card__value">~100%</div>
-    <div class="nemus-metric-card__label">FastAPI HTTP Parity</div>
-    <div class="nemus-metric-card__detail"><code>1,126 RPS</code> (<code>p50 10.94 ms</code>) over real Uvicorn + SQLite WAL, on par with raw FastAPI (<code>1,058 RPS</code>).</div>
+    <div class="nemus-metric-card__value">+0.14 ms</div>
+    <div class="nemus-metric-card__label">Full Observability Tax</div>
+    <div class="nemus-metric-card__detail"><code>ExecutionTrace</code> (<code>+7 µs</code>), Prometheus (<code>+9 µs</code>), and 11 OpenTelemetry spans (<code>+0.12 ms</code>) combined.</div>
   </div>
   <div class="nemus-metric-card">
-    <div class="nemus-metric-card__value">-68%</div>
-    <div class="nemus-metric-card__label">AI-Agent Context Size</div>
-    <div class="nemus-metric-card__detail"><code>865</code> tokens (Forest Mermaid) vs <code>2,724</code> in FastAPI; <code>85%</code> live accuracy on <code>qwen2.5:7b</code>.</div>
+    <div class="nemus-metric-card__value">68% less</div>
+    <div class="nemus-metric-card__label">AI-Agent Context</div>
+    <div class="nemus-metric-card__detail"><code>865</code> tokens (Forest Mermaid) vs <code>2,724</code> in FastAPI; <code>20/20</code> deterministic <code>FlowRegistry</code> queries.</div>
   </div>
   <div class="nemus-metric-card">
     <div class="nemus-metric-card__value">0</div>

@@ -7,13 +7,13 @@
 
 ## Questions
 
-- **Q01** (topology): List all business process flow names defined in the system.
-- **Q02** (topology): Which waypoints execute concurrently in parallel during order_checkout?
-- **Q03** (topology): What is the very first waypoint executed when order_checkout starts?
-- **Q04** (topology): List all possible fulfillment/routing decision waypoints inside order_checkout.
-- **Q05** (topology): How many total business flows exist in the Process Forest?
-- **Q06** (reliability): Which waypoint in order_checkout declares a RetryPolicy?
-- **Q07** (reliability): What is the max_attempts value configured on assess_fraud_risk?
-- **Q08** (reliability): Which waypoint in order_checkout has a Saga compensation rollback handler?
-- **Q09** (reliability): Which waypoint declares a per-node wall-clock timeout badge?
-- **Q10** (reliability): Does order_refund declare any Saga compensation handler?
+- **Q01** (topology): List all business process / workflow names implemented in this service (e.g. order_checkout, order_refund, order_status).
+- **Q02** (topology): Which two operations execute concurrently in parallel during checkout?
+- **Q03** (topology): What is the very first domain step executed when checkout starts?
+- **Q04** (topology): List the 3 possible fulfillment/routing outcome steps inside checkout (manual review, express dispatch, standard dispatch).
+- **Q05** (topology): How many distinct business processes / endpoints exist in total?
+- **Q06** (reliability): Which operation in checkout is wrapped with automatic retry logic?
+- **Q07** (reliability): What is the maximum number of retry attempts configured for fraud scoring?
+- **Q08** (reliability): Which operation in checkout has a rollback / compensation handler if a later step fails?
+- **Q09** (reliability): Which operation enforces a dedicated per-step timeout?
+- **Q10** (reliability): Does the refund process declare any Saga rollback / compensation handler?

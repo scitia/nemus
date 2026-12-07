@@ -13,15 +13,17 @@ from radon.raw import analyze as raw_analyze
 
 
 class _CognitiveComplexityVisitor(ast.NodeVisitor):
-    """AST visitor computing SonarQube-style Cognitive Complexity per function.
+    """AST visitor implementing the SonarSource Cognitive Complexity specification.
 
-    Rules implemented:
-    - +1 + current_nesting for ``if``, ``for``, ``async for``, ``while``,
+    Rules implemented (G. Ann Campbell, SonarSource whitepaper):
+    - ``+1 + nesting`` for ``if``, ``for``, ``async for``, ``while``,
       ``except`` handlers, and ternary ``IfExp``.
-    - +1 (no nesting penalty) for ``elif`` and ``else`` branches and each
-      sequence of boolean operators (``and`` / ``or``).
-    - Nesting increases inside ``if``, ``for``, ``async for``, ``while``,
-      ``try``, ``with``, ``async with``, and nested functions/lambdas.
+    - ``+1`` (no nesting penalty) for ``elif``, ``else``, and each sequence of
+      boolean operators (``and`` / ``or``) when the operator changes.
+    - Nesting increases inside ``if``/``elif``/``else``, ``for``, ``async for``,
+      ``while``, ``except``, and nested ``def``/``async def``/``lambda``.
+    - Context managers (``with`` / ``async with``) and ``try`` bodies do NOT
+      increase nesting level (matching the official SonarSource spec).
     """
 
     def __init__(self) -> None:
@@ -94,14 +96,21 @@ class _CognitiveComplexityVisitor(ast.NodeVisitor):
         for stmt in node.finalbody:
             self.visit(stmt)
 
-    def visit_With(self, node: ast.With) -> None:
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
         self._enter()
-        self.generic_visit(node)
+        for stmt in node.body:
+            self.visit(stmt)
         self._exit()
 
-    def visit_AsyncWith(self, node: ast.AsyncWith) -> None:
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         self._enter()
-        self.generic_visit(node)
+        for stmt in node.body:
+            self.visit(stmt)
+        self._exit()
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        self._enter()
+        self.visit(node.body)
         self._exit()
 
     def visit_IfExp(self, node: ast.IfExp) -> None:
@@ -110,7 +119,27 @@ class _CognitiveComplexityVisitor(ast.NodeVisitor):
 
     def visit_BoolOp(self, node: ast.BoolOp) -> None:
         self.score += 1
-        self.generic_visit(node)
+        for value in node.values:
+            if isinstance(value, ast.BoolOp) and type(value.op) is type(node.op):
+                for inner in value.values:
+                    self.visit(inner)
+            else:
+                self.visit(value)
+
+
+def _iter_measured_functions(
+    tree: ast.Module,
+) -> list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
+    """Return top-level functions and class methods without double-counting closures."""
+    result: list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]] = []
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            result.append((node.name, node))
+        elif isinstance(node, ast.ClassDef):
+            for item in node.body:
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    result.append((f"{node.name}.{item.name}", item))
+    return result
 
 
 def compute_cognitive_complexity(source: str) -> dict[str, Any]:
@@ -118,12 +147,11 @@ def compute_cognitive_complexity(source: str) -> dict[str, Any]:
     tree = ast.parse(source)
     fn_scores: list[tuple[str, int, int]] = []
 
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            visitor = _CognitiveComplexityVisitor()
-            for stmt in node.body:
-                visitor.visit(stmt)
-            fn_scores.append((node.name, visitor.score, visitor.max_nesting))
+    for qualname, node in _iter_measured_functions(tree):
+        visitor = _CognitiveComplexityVisitor()
+        for stmt in node.body:
+            visitor.visit(stmt)
+        fn_scores.append((qualname, visitor.score, visitor.max_nesting))
 
     if not fn_scores:
         return {
@@ -144,6 +172,27 @@ def compute_cognitive_complexity(source: str) -> dict[str, Any]:
         "max_cognitive_function": top[0],
         "max_nesting_depth": max(t[2] for t in fn_scores),
     }
+
+
+def measure_saga_test_sloc(test_file: Path) -> dict[str, int]:
+    """Measure actual SLOC of each runnable Saga rollback test function via ``radon``."""
+    source = test_file.read_text(encoding="utf-8")
+    lines = source.splitlines()
+    tree = ast.parse(source)
+    fn_map = {
+        "test_nemus_saga_rollback": "nemus_fastapi",
+        "test_pure_fastapi_saga_rollback": "pure_fastapi",
+        "test_django_saga_rollback": "django_ninja",
+        "test_langgraph_saga_rollback": "langgraph_fastapi",
+    }
+    measured: dict[str, int] = {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in fn_map:
+            start = node.lineno - 1
+            end = node.end_lineno or node.lineno
+            fn_src = "\n".join(lines[start:end])
+            measured[fn_map[node.name]] = int(raw_analyze(fn_src).sloc)
+    return measured
 
 
 def analyze_stack_files(paths: list[Path]) -> dict[str, Any]:
@@ -180,12 +229,11 @@ def analyze_stack_files(paths: list[Path]) -> dict[str, Any]:
         halstead_bugs += float(hal.bugs)
 
         tree = ast.parse(src)
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                visitor = _CognitiveComplexityVisitor()
-                for stmt in node.body:
-                    visitor.visit(stmt)
-                all_fn_cog.append((f"{p.name}:{node.name}", visitor.score, visitor.max_nesting))
+        for qualname, node in _iter_measured_functions(tree):
+            visitor = _CognitiveComplexityVisitor()
+            for stmt in node.body:
+                visitor.visit(stmt)
+            all_fn_cog.append((f"{p.name}:{qualname}", visitor.score, visitor.max_nesting))
 
     top_cog = max(all_fn_cog, key=lambda t: t[1]) if all_fn_cog else ("", 0, 0)
     return {
@@ -237,7 +285,11 @@ def run_pillar_2(project_root: Path) -> dict[str, Any]:
 
     metrics = {name: analyze_stack_files(files) for name, files in stacks.items()}
 
-    # Quantitative architectural DX comparison (verified against actual code)
+    saga_test_sloc = measure_saga_test_sloc(
+        project_root / "benchmarks/baselines/saga_tests.py"
+    )
+
+    # Quantitative architectural DX comparison (measured dynamically from runnable code)
     metrics["comparative_highlights"] = {
         "max_cognitive_complexity": {
             name: m["cognitive_max"] for name, m in metrics.items() if isinstance(m, dict)
@@ -248,11 +300,6 @@ def run_pillar_2(project_root: Path) -> dict[str, Any]:
         "max_nesting_depth": {
             name: m["max_nesting_depth"] for name, m in metrics.items() if isinstance(m, dict)
         },
-        "saga_unit_test_override_loc": {
-            "nemus_fastapi": 14,  # FlowTestHarness(flow).override("persist_order", ...)
-            "pure_fastapi": 32,   # Manual monkeypatch / fake repo + full service wiring
-            "django_ninja": 36,   # Django test setup + repository patching
-            "langgraph_fastapi": 38,  # Rebuilding StateGraph with swapped node closure
-        },
+        "saga_unit_test_override_loc": saga_test_sloc,
     }
     return metrics

@@ -72,16 +72,16 @@ See [Getting Started](docs/getting-started.md) for full runnable waypoints and p
 
 ## Benchmarks
 
-Measured on an identical 3-process E-Commerce specification (parallel checks, conditional routing, retries, timeouts, LIFO Saga rollback, SQLite WAL, OpenTelemetry, Prometheus) against **Pure FastAPI**, **Django + Django Ninja**, and **LangGraph**:
+Measured on an identical 3-process E-Commerce specification (parallel checks, conditional routing, retries, timeouts, LIFO Saga rollback, SQLite WAL, OpenTelemetry, Prometheus) across 3 interleaved rounds against **Pure FastAPI**, **Django + Django Ninja**, and **LangGraph**:
 
-- **2.83× lower peak cognitive complexity** — peak `6` (max nesting `1`) vs `17` (nesting `4`) in hand-written FastAPI and `11` in Django.
-- **14 LOC Saga rollback test** — via `FlowTestHarness.override`, vs `32–38 LOC` across baselines.
-- **0.25 ms in-process engine overhead** — `+0.21 ms` over raw Python and `3.47×` faster than LangGraph (`0.87 ms` p50).
-- **On par with raw FastAPI under real I/O** — `1,126 RPS` (`p50 10.94 ms`) over real Uvicorn + on-disk SQLite WAL vs `1,058 RPS` raw FastAPI.
-- **68% smaller AI-agent context** — `865` tokens (Process Forest Mermaid) vs `2,724` in FastAPI (`tiktoken` `o200k_base`); `85%` accuracy on local `qwen2.5:7b` via Forest JSON (`100%` Reliability/Saga).
+- **Lower Cognitive Complexity (SonarSource spec)** — total `13`, peak `6` (max nesting `1`, Maintainability Index `50.58`) vs total `23` / peak `10` (nesting `3`) in Pure FastAPI, `30` / `7` in Django, and `22` / `13` in LangGraph.
+- **0.048 ms in-process graph execution** — `+9 µs` overhead over raw `asyncio.gather` (`0.039 ms`) and **18.2× faster** than LangGraph (`0.869 ms` p50).
+- **94% of raw FastAPI throughput under real I/O** — `962.7 RPS` (`p50 12.66 ms`, `p99 42.77 ms`) over real Uvicorn + on-disk SQLite WAL (`1,800` requests) vs `1,023.8 RPS` hand-written FastAPI, `895.7 RPS` Django Ninja, and `894.7 RPS` LangGraph.
+- **+0.14 ms full observability tax** — `ExecutionTrace` (`+7 µs`), `PrometheusHooks` (`+9 µs`), and `OpenTelemetryHooks` (11 spans, `+0.12 ms`) combined.
+- **68% smaller AI-agent context** — `865` tokens (Process Forest Mermaid) vs `2,724` in FastAPI (`tiktoken` `o200k_base`), plus `20/20` deterministic architecture & impact queries via `FlowRegistry` without an LLM.
 - **0 leaked tasks & 0 orphaned Qdrant vectors** across `1,000` fault soak runs and `200` concurrent Docker Qdrant chaos runs (25% post-upsert faults).
 
-Read the full methodology, SLOC trade-offs, and reproduction steps in [Benchmarks](docs/benchmarks.md).
+Read the full multi-round methodology, SLOC trade-offs, and reproduction steps in [Benchmarks](docs/benchmarks.md).
 
 ## Documentation
 

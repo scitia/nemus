@@ -13,7 +13,7 @@ def run_pillar_4(
     complexity_metrics: dict[str, Any],
     results_dir: Path,
 ) -> dict[str, Any]:
-    """Generate objective Human-DX KPIs and export a 10-minute blind developer quiz."""
+    """Generate objective Human-DX metrics and export a 10-minute blind developer quiz."""
     results_dir.mkdir(parents=True, exist_ok=True)
 
     quiz_questions = list(AGENTIC_QUESTIONS[:10])

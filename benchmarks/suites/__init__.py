@@ -1,1 +1,1 @@
-"""Benchmark suite modules covering Runtime, Complexity, Agentic, and Human KPIs."""
+"""Benchmark suite modules covering Runtime, Complexity, Agentic, and Human DX metrics."""

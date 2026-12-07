@@ -237,3 +237,97 @@
 .md-typeset pre > code {
   border-radius: 0.45rem;
 }
+
+/* Pure-CSS horizontal benchmark bar charts (light & dark mode safe) */
+.nemus-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 1rem 0 1.25rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+  border: 1px solid rgba(43, 72, 217, 0.14);
+}
+
+[data-md-color-scheme="slate"] .nemus-chart {
+  background: #111827;
+  border: 1px solid rgba(79, 227, 200, 0.14);
+}
+
+.nemus-chart__caption {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+  margin-bottom: 0.15rem;
+}
+
+.nemus-bar-row {
+  display: grid;
+  grid-template-columns: minmax(145px, 210px) 1fr minmax(92px, auto);
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.nemus-bar-row__label {
+  font-weight: 500;
+  color: var(--md-default-fg-color);
+  line-height: 1.25;
+}
+
+.nemus-bar-row--highlight .nemus-bar-row__label {
+  font-weight: 700;
+}
+
+.nemus-bar-row__track {
+  height: 0.72rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+[data-md-color-scheme="slate"] .nemus-bar-row__track {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.nemus-bar-row__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.55);
+}
+
+[data-md-color-scheme="slate"] .nemus-bar-row__fill {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+.nemus-bar-row--highlight .nemus-bar-row__fill {
+  background: var(--nemus-gradient);
+}
+
+.nemus-bar-row__value {
+  font-family: var(--md-code-font-family);
+  font-size: 0.8rem;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--md-default-fg-color--light);
+}
+
+.nemus-bar-row--highlight .nemus-bar-row__value {
+  font-weight: 700;
+  color: var(--md-default-fg-color);
+}
+
+@media (max-width: 600px) {
+  .nemus-bar-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 0.25rem;
+  }
+
+  .nemus-bar-row__track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

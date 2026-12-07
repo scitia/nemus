@@ -1,8 +1,17 @@
-"""Pillar 1: Runtime performance, HTTP load, observability tax, and soak tests."""
+"""Pillar 1: Runtime performance, HTTP load, observability tax, and soak tests.
+
+Methodology safeguards:
+- Explicit ``gc.collect()`` before each measurement round to avoid GC spill-over.
+- Multi-round interleaved execution (3 rounds per benchmark) reporting the
+  median across rounds plus min/max spread for full statistical transparency.
+- Generous warmup before every round so CPython 3.12's adaptive specializing
+  interpreter and SQLite page caches stabilize before timing begins.
+"""
 
 from __future__ import annotations
 
 import asyncio
+import gc
 import os
 import random
 import socket
@@ -70,6 +79,27 @@ def _percentiles_ms(samples_sec: list[float]) -> dict[str, float]:
     }
 
 
+def _aggregate_rounds(rounds_stats: list[dict[str, float]]) -> dict[str, float]:
+    """Return median metrics across rounds plus min/max spread for key metrics."""
+    agg: dict[str, float] = {
+        "p50_ms": round(statistics.median(r["p50_ms"] for r in rounds_stats), 4),
+        "p95_ms": round(statistics.median(r["p95_ms"] for r in rounds_stats), 4),
+        "p99_ms": round(statistics.median(r["p99_ms"] for r in rounds_stats), 4),
+        "mean_ms": round(statistics.median(r["mean_ms"] for r in rounds_stats), 4),
+        "p50_min_ms": round(min(r["p50_ms"] for r in rounds_stats), 4),
+        "p50_max_ms": round(max(r["p50_ms"] for r in rounds_stats), 4),
+    }
+    if "ops_per_sec" in rounds_stats[0]:
+        agg["ops_per_sec"] = round(
+            statistics.median(r["ops_per_sec"] for r in rounds_stats), 1
+        )
+    if "rps" in rounds_stats[0]:
+        agg["rps"] = round(statistics.median(r["rps"] for r in rounds_stats), 1)
+        agg["rps_min"] = round(min(r["rps"] for r in rounds_stats), 1)
+        agg["rps_max"] = round(max(r["rps"] for r in rounds_stats), 1)
+    return agg
+
+
 class _MicroLGState(TypedDict, total=False):
     val: int
     left: int
@@ -77,7 +107,11 @@ class _MicroLGState(TypedDict, total=False):
     out: str
 
 
-async def bench_in_process_micro(iterations: int = 400) -> dict[str, Any]:
+async def bench_in_process_micro(
+    iterations: int = 1000,
+    rounds: int = 3,
+    warmup: int = 100,
+) -> dict[str, Any]:
     """Compare in-process execution overhead for an identical 5-step branching+parallel graph."""
 
     # 1. Pure Python async def + asyncio.gather
@@ -122,7 +156,7 @@ async def bench_in_process_micro(iterations: int = 400) -> dict[str, Any]:
         .build()
     )
 
-    # 3. LangGraph StateGraph
+    # 3. LangGraph StateGraph (requires a convergence node before conditional edges)
     async def lg_inc(state: _MicroLGState) -> dict[str, Any]:
         return {"val": state["val"] + 1}
 
@@ -161,36 +195,45 @@ async def bench_in_process_micro(iterations: int = 400) -> dict[str, Any]:
     lg_builder.add_edge("low", END)
     lg_graph = lg_builder.compile()
 
-    async def _measure(fn: Any, n: int, warmup: int = 30) -> dict[str, float]:
-        for i in range(warmup):
-            await fn(i)
-        samples: list[float] = []
-        total_start = time.perf_counter()
-        for i in range(n):
-            t0 = time.perf_counter()
-            await fn(i)
-            samples.append(time.perf_counter() - t0)
-        total_elapsed = time.perf_counter() - total_start
-        stats = _percentiles_ms(samples)
-        stats["ops_per_sec"] = round(n / total_elapsed, 1)
-        return stats
-
     engine_fast = FlowEngine(ExecutionOptions(capture_trace=False))
     engine_trace = FlowEngine(ExecutionOptions(capture_trace=True))
 
-    pure_stats = await _measure(pure_python_pipeline, iterations)
-    nemus_fast_stats = await _measure(
-        lambda i: engine_fast.run(nemus_flow, i), iterations
-    )
-    nemus_trace_stats = await _measure(
-        lambda i: engine_trace.run(nemus_flow, i), iterations
-    )
-    lg_stats = await _measure(
-        lambda i: lg_graph.ainvoke({"val": i}), iterations
-    )
+    runners: dict[str, Any] = {
+        "pure_python_async": pure_python_pipeline,
+        "nemus_no_trace": lambda i: engine_fast.run(nemus_flow, i),
+        "nemus_with_trace": lambda i: engine_trace.run(nemus_flow, i),
+        "langgraph_stategraph": lambda i: lg_graph.ainvoke({"val": i}),
+    }
+
+    # Global warmup across all engines before interleaved rounds
+    for fn in runners.values():
+        for i in range(warmup):
+            await fn(i)
+
+    round_results: dict[str, list[dict[str, float]]] = {k: [] for k in runners}
+    for _r in range(rounds):
+        for label, fn in runners.items():
+            gc.collect()
+            samples: list[float] = []
+            total_start = time.perf_counter()
+            for i in range(iterations):
+                t0 = time.perf_counter()
+                await fn(i)
+                samples.append(time.perf_counter() - t0)
+            total_elapsed = time.perf_counter() - total_start
+            stats = _percentiles_ms(samples)
+            stats["ops_per_sec"] = round(iterations / total_elapsed, 1)
+            round_results[label].append(stats)
+
+    pure_stats = _aggregate_rounds(round_results["pure_python_async"])
+    nemus_fast_stats = _aggregate_rounds(round_results["nemus_no_trace"])
+    nemus_trace_stats = _aggregate_rounds(round_results["nemus_with_trace"])
+    lg_stats = _aggregate_rounds(round_results["langgraph_stategraph"])
 
     return {
         "iterations": iterations,
+        "rounds": rounds,
+        "warmup": warmup,
         "pure_python_async": pure_stats,
         "nemus_no_trace": nemus_fast_stats,
         "nemus_with_trace": nemus_trace_stats,
@@ -204,12 +247,16 @@ async def bench_in_process_micro(iterations: int = 400) -> dict[str, Any]:
     }
 
 
-async def bench_observability_tax(iterations: int = 250) -> dict[str, Any]:
+async def bench_observability_tax(
+    iterations: int = 500,
+    rounds: int = 3,
+    warmup: int = 80,
+) -> dict[str, Any]:
     """Measure incremental per-execution overhead of Trace, Prometheus, and OpenTelemetry."""
     flow = build_order_checkout_flow()
     repo = SQLiteOrderRepository(":memory:")
     await repo.initialize()
-    inventory = InventoryService({"SKU-KEYBOARD": 100_000})
+    inventory = InventoryService({"SKU-KEYBOARD": 200_000})
     resources = {
         "order_repo": repo,
         "inventory": inventory,
@@ -251,20 +298,35 @@ async def bench_observability_tax(iterations: int = 250) -> dict[str, Any]:
         ),
     }
 
-    results: dict[str, Any] = {"iterations": iterations}
-    for label, engine in configs.items():
-        for _ in range(15):
+    # Global warmup across all configurations before interleaved rounds
+    for engine in configs.values():
+        for _ in range(warmup):
             await engine.run(flow, req, resources=resources)
         exporter.clear()
-        samples: list[float] = []
-        for _ in range(iterations):
-            t0 = time.perf_counter()
-            await engine.run(flow, req, resources=resources)
-            samples.append(time.perf_counter() - t0)
-        exporter.clear()
-        results[label] = _percentiles_ms(samples)
+
+    round_results: dict[str, list[dict[str, float]]] = {k: [] for k in configs}
+    for _r in range(rounds):
+        for label, engine in configs.items():
+            gc.collect()
+            exporter.clear()
+            samples: list[float] = []
+            for _ in range(iterations):
+                t0 = time.perf_counter()
+                await engine.run(flow, req, resources=resources)
+                samples.append(time.perf_counter() - t0)
+            exporter.clear()
+            round_results[label].append(_percentiles_ms(samples))
 
     await repo.close()
+
+    results: dict[str, Any] = {
+        "iterations": iterations,
+        "rounds": rounds,
+        "warmup": warmup,
+    }
+    for label, r_list in round_results.items():
+        results[label] = _aggregate_rounds(r_list)
+
     base_p50 = results["base_no_trace"]["p50_ms"]
     results["delta_ms_vs_base"] = {
         k: round(results[k]["p50_ms"] - base_p50, 4)
@@ -274,8 +336,10 @@ async def bench_observability_tax(iterations: int = 250) -> dict[str, Any]:
 
 
 async def bench_http_end_to_end(
-    total_requests: int = 160,
+    total_requests: int = 300,
     concurrency: int = 16,
+    rounds: int = 3,
+    warmup: int = 30,
 ) -> dict[str, Any]:
     """Benchmark full ASGI HTTP POST /api/v1/orders/checkout across all 4 stacks."""
     payload = {
@@ -286,35 +350,40 @@ async def bench_http_end_to_end(
         "shipping_country": "PL",
     }
 
-    async def _run_asgi_load(app: Any, stock_reset: Any = None) -> dict[str, float]:
+    async def _run_asgi_load(app: Any) -> dict[str, float]:
         transport = httpx.ASGITransport(app=app)
-        sem = asyncio.Semaphore(concurrency)
-        samples: list[float] = []
+        round_stats: list[dict[str, float]] = []
 
         async with httpx.AsyncClient(
             transport=transport, base_url="http://testserver"
         ) as client:
-            # Warmup
-            for _ in range(10):
+            for _ in range(warmup):
                 r = await client.post("/api/v1/orders/checkout", json=payload)
                 assert r.status_code == 201, f"Warmup failed: {r.status_code} {r.text}"
 
-            async def _one() -> None:
-                async with sem:
-                    t0 = time.perf_counter()
-                    r = await client.post("/api/v1/orders/checkout", json=payload)
-                    assert r.status_code == 201
-                    samples.append(time.perf_counter() - t0)
+            for _r in range(rounds):
+                gc.collect()
+                sem = asyncio.Semaphore(concurrency)
+                samples: list[float] = []
 
-            started = time.perf_counter()
-            await asyncio.gather(*(_one() for _ in range(total_requests)))
-            elapsed = time.perf_counter() - started
+                async def _one() -> None:
+                    async with sem:
+                        t0 = time.perf_counter()
+                        r = await client.post("/api/v1/orders/checkout", json=payload)
+                        assert r.status_code == 201
+                        samples.append(time.perf_counter() - t0)
 
-        stats = _percentiles_ms(samples)
-        stats["rps"] = round(total_requests / elapsed, 1)
-        return stats
+                started = time.perf_counter()
+                await asyncio.gather(*(_one() for _ in range(total_requests)))
+                elapsed = time.perf_counter() - started
 
-    big_stock = {"SKU-KEYBOARD": 100_000}
+                stats = _percentiles_ms(samples)
+                stats["rps"] = round(total_requests / elapsed, 1)
+                round_stats.append(stats)
+
+        return _aggregate_rounds(round_stats)
+
+    big_stock = {"SKU-KEYBOARD": 200_000}
 
     # 1. Nemus (FastAPI)
     nemus_app, nemus_c = create_ecommerce_app(
@@ -335,7 +404,7 @@ async def bench_http_end_to_end(
 
     # 3. Django + Django Ninja
     dj_app, dj_c, dj_svc = create_django_asgi_app(db_path=":memory:")
-    dj_c.stock["SKU-KEYBOARD"] = 100_000
+    dj_c.stock["SKU-KEYBOARD"] = 200_000
     dj_stats = await _run_asgi_load(dj_app)
     dj_svc.close()
 
@@ -349,6 +418,7 @@ async def bench_http_end_to_end(
 
     return {
         "total_requests": total_requests,
+        "rounds": rounds,
         "concurrency": concurrency,
         "nemus_fastapi": nemus_stats,
         "pure_fastapi": pf_stats,
@@ -367,7 +437,7 @@ async def bench_http_end_to_end(
 
 
 async def bench_soak_memory_and_task_leaks(iterations: int = 1000) -> dict[str, Any]:
-    """Run a 1,000-iteration fault-injection soak test checking RSS/memory and task leaks."""
+    """Run a 1,000-iteration fault-injection soak test checking memory and task leaks."""
     rng = random.Random(2026)
     initial_stock = 10_000
     state = {"stock": initial_stock, "committed": 0, "emitted": 0}
@@ -405,6 +475,7 @@ async def bench_soak_memory_and_task_leaks(iterations: int = 1000) -> dict[str, 
         .build()
     )
 
+    gc.collect()
     baseline_tasks = len(asyncio.all_tasks())
     tracemalloc.start()
     snap_before = tracemalloc.take_snapshot()
@@ -417,6 +488,7 @@ async def bench_soak_memory_and_task_leaks(iterations: int = 1000) -> dict[str, 
                 pass
 
     await asyncio.sleep(0)
+    gc.collect()
     current_bytes, peak_bytes = tracemalloc.get_traced_memory()
     snap_after = tracemalloc.take_snapshot()
     tracemalloc.stop()
@@ -446,8 +518,10 @@ def _free_tcp_port() -> int:
 
 
 async def bench_real_uvicorn_and_disk_db(
-    total_requests: int = 200,
+    total_requests: int = 600,
     concurrency: int = 16,
+    rounds: int = 3,
+    warmup: int = 50,
 ) -> dict[str, Any]:
     """Benchmark all 4 stacks over real TCP HTTP (Uvicorn) + on-disk SQLite WAL DB."""
     payload = {
@@ -468,7 +542,9 @@ async def bench_real_uvicorn_and_disk_db(
     results: dict[str, Any] = {
         "server": "uvicorn (real TCP 127.0.0.1)",
         "database": "SQLite on-disk (WAL mode, synchronous=NORMAL)",
-        "total_requests": total_requests,
+        "total_requests_per_round": total_requests,
+        "rounds": rounds,
+        "total_requests": total_requests * rounds,
         "concurrency": concurrency,
     }
 
@@ -505,7 +581,6 @@ async def bench_real_uvicorn_and_disk_db(
                         max_keepalive_connections=concurrency,
                     ),
                 ) as client:
-                    # Wait for server readiness
                     ready = False
                     for _ in range(80):
                         try:
@@ -528,29 +603,34 @@ async def bench_real_uvicorn_and_disk_db(
                         )
 
                     # Warmup
-                    for _ in range(15):
+                    for _ in range(warmup):
                         w = await client.post("/api/v1/orders/checkout", json=payload)
                         assert w.status_code == 201
 
-                    sem = asyncio.Semaphore(concurrency)
-                    samples: list[float] = []
+                    round_stats: list[dict[str, float]] = []
+                    for _r in range(rounds):
+                        gc.collect()
+                        sem = asyncio.Semaphore(concurrency)
+                        samples: list[float] = []
 
-                    async def _one() -> None:
-                        async with sem:
-                            t0 = time.perf_counter()
-                            r = await client.post(
-                                "/api/v1/orders/checkout", json=payload
-                            )
-                            assert r.status_code == 201
-                            samples.append(time.perf_counter() - t0)
+                        async def _one() -> None:
+                            async with sem:
+                                t0 = time.perf_counter()
+                                r = await client.post(
+                                    "/api/v1/orders/checkout", json=payload
+                                )
+                                assert r.status_code == 201
+                                samples.append(time.perf_counter() - t0)
 
-                    started = time.perf_counter()
-                    await asyncio.gather(*(_one() for _ in range(total_requests)))
-                    elapsed = time.perf_counter() - started
+                        started = time.perf_counter()
+                        await asyncio.gather(*(_one() for _ in range(total_requests)))
+                        elapsed = time.perf_counter() - started
 
-                stats = _percentiles_ms(samples)
-                stats["rps"] = round(total_requests / elapsed, 1)
-                results[stack_name] = stats
+                        stats = _percentiles_ms(samples)
+                        stats["rps"] = round(total_requests / elapsed, 1)
+                        round_stats.append(stats)
+
+                results[stack_name] = _aggregate_rounds(round_stats)
             finally:
                 proc.terminate()
                 try:
@@ -576,7 +656,7 @@ async def bench_real_uvicorn_and_disk_db(
 
 
 async def run_pillar_1() -> dict[str, Any]:
-    """Execute all Pillar 1 runtime benchmarks and return structured KPIs."""
+    """Execute all Pillar 1 runtime benchmarks and return structured metrics."""
     return {
         "in_process_micro": await bench_in_process_micro(),
         "http_end_to_end": await bench_http_end_to_end(),
